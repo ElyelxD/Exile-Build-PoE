@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.2.0] - 2026-12-09
 
 ### Added
 
@@ -30,6 +30,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   a movement skill.
 - Passive tree data updated to GGG's 3.30.0 export (72 new nodes, 118 nodes
   with changed stats).
+
+### Fixed
+
+- Opening the app again while it sat in the tray started a second copy, with its
+  own overlay window that the Ctrl+Shift+O hotkey did not control. Only one copy
+  runs now; launching it again brings the running window back.
 
 ## [1.1.1] - 2026-11-17
 
