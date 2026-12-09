@@ -556,7 +556,8 @@ async function resolvePobSource(sourceType: ImportSourceType, sourceValue: strin
     link = normalizePobLink(trimmed);
   } catch (error: unknown) {
     clearTimeout(timeout);
-    throw error;
+    // `new URL` rejecting the input keeps the message it always had.
+    throw error instanceof TypeError ? new Error(t("electron.networkError")) : error;
   }
 
   let response: Response;
