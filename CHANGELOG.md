@@ -15,8 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - **Passive tree** for PoE2, with every class and ascendancy of patch 0.5: the
     build's path drawn over the whole tree, curved links included, plus zoom,
     pan and node tooltips. Zoomed in, every node shows its passive's own icon;
-    the icons ship with the app, so the tree needs no connection. Only the
-    build's own ascendancy is shown.
+    the icons ship with the app, so the tree needs no connection. The build's
+    ascendancy sits in the middle of the tree over its own illustration, as on
+    the game's ascendancy screen.
   - **Gems:** each skill lists the supports socketed into it, with PoE2 names
     ("Multishot II"), PoE2 gem icons and gem colours from PoE2's own gem data.
     The badge says "No supports" / "1 support" / "3 supports".

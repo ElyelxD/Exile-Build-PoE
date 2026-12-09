@@ -34,6 +34,8 @@ export interface Poe2TreeData {
   groups: Record<string, { x: number; y: number }>;
   classStarts: Record<string, number>;
   ascendancyStarts: Record<string, number>;
+  /** Where each ascendancy's nodes sit, and whether its illustration ships with the app. */
+  ascendancies?: Record<string, { cx: number; cy: number; radius: number; art: boolean }>;
   iconAtlas?: { cell: number; columns: number; count: number };
   nodes: RawNode[];
 }
@@ -153,6 +155,9 @@ export function Poe2TreeCanvas({ allocatedNodes, ascendancy, height: fixedHeight
 
 function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
   const nodes = new Map<number, TreeNode>();
+  // The build's ascendancy moves into the empty middle of the tree, as PoB2 shows
+  // it; where the data puts it, on the outer ring, it is far from everything else.
+  const placement = ascendancy ? tree.ascendancies?.[ascendancy] : undefined;
 
   for (const raw of tree.nodes) {
     const asc = raw[7]?.asc;
@@ -161,8 +166,8 @@ function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
     const iconIndex = raw[7]?.i;
     nodes.set(raw[0], {
       id: raw[0],
-      x: raw[1],
-      y: raw[2],
+      x: asc && placement ? raw[1] - placement.cx : raw[1],
+      y: asc && placement ? raw[2] - placement.cy : raw[2],
       type: raw[3],
       name: raw[4],
       stats: raw[5],
@@ -190,7 +195,7 @@ function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
 
 /** Bounding box of the nodes worth framing: the allocated ones, or the whole tree. */
 function frameBounds(nodes: TreeNode[], allocated: Set<number>) {
-  const framed = nodes.filter((node) => allocated.has(node.id) && !node.asc);
+  const framed = nodes.filter((node) => allocated.has(node.id));
   const source = framed.length >= 2 ? framed : nodes.filter((node) => !node.asc);
   let minX = Infinity;
   let minY = Infinity;
@@ -229,6 +234,9 @@ function drawNode(
       context.fillStyle = COLOURS.frameAllocated;
     } else if (hovered) {
       context.fillStyle = COLOURS.hover;
+    } else if (node.asc) {
+      // Over the ascendancy art the usual dim dot would vanish.
+      context.fillStyle = "rgba(226, 204, 160, 0.85)";
     } else if (node.type === TYPE.keystone) {
       context.fillStyle = COLOURS.frameKeystone;
     } else if (node.type === TYPE.jewel) {
@@ -339,6 +347,70 @@ function requestRedraw() {
   });
 }
 
+/** Ascendancy illustrations by file slug, bundled by Vite; each loads only when shown. */
+const ascendancyArtUrls = import.meta.glob<string>("@/assets/poe2/ascendancies/*.webp", {
+  eager: true,
+  query: "?url",
+  import: "default",
+});
+const ascendancyArtImages = new Map<string, HTMLImageElement | null>();
+
+function ascendancySlug(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function ascendancyArt(name: string | undefined): HTMLImageElement | null {
+  if (!name) return null;
+  const slug = ascendancySlug(name);
+  if (ascendancyArtImages.has(slug)) {
+    const image = ascendancyArtImages.get(slug)!;
+    return image?.complete && image.naturalWidth > 0 ? image : null;
+  }
+  const url = Object.entries(ascendancyArtUrls).find(([path]) => path.endsWith(`/${slug}.webp`))?.[1];
+  if (!url) {
+    ascendancyArtImages.set(slug, null);
+    return null;
+  }
+  const image = new Image();
+  image.onload = () => requestRedraw();
+  image.src = url;
+  ascendancyArtImages.set(slug, image);
+  return null;
+}
+
+/** The ascendancy's illustration in a gold-rimmed circle, under its nodes. */
+function drawAscendancyBackdrop(
+  context: CanvasRenderingContext2D,
+  info: { radius: number },
+  art: HTMLImageElement | null,
+  pixel: number,
+) {
+  const radius = info.radius + 150;
+  context.save();
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.fillStyle = "#0d0a07";
+  context.fill();
+  if (art) {
+    context.clip();
+    context.globalAlpha = 0.5;
+    context.drawImage(art, -radius, -radius, radius * 2, radius * 2);
+    context.globalAlpha = 1;
+    // Darken the edge so nodes near the rim stay readable.
+    const shade = context.createRadialGradient(0, 0, radius * 0.55, 0, 0, radius);
+    shade.addColorStop(0, "rgba(7, 5, 4, 0)");
+    shade.addColorStop(1, "rgba(7, 5, 4, 0.85)");
+    context.fillStyle = shade;
+    context.fillRect(-radius, -radius, radius * 2, radius * 2);
+  }
+  context.restore();
+  context.beginPath();
+  context.arc(0, 0, radius, 0, Math.PI * 2);
+  context.lineWidth = Math.max(10, 2.5 * pixel);
+  context.strokeStyle = "rgba(200, 160, 90, 0.75)";
+  context.stroke();
+}
+
 function Poe2TreeView({
   tree,
   allocatedNodes,
@@ -358,6 +430,7 @@ function Poe2TreeView({
   const view = useRef({ centreX: 0, centreY: 0, scale: 0.05, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 });
 
   const graph = useMemo(() => buildGraph(tree, ascendancy), [tree, ascendancy]);
+  const ascendancyInfo = ascendancy ? tree.ascendancies?.[ascendancy] : undefined;
   const hoveredRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -441,6 +514,8 @@ function Poe2TreeView({
       context.stroke();
     };
 
+    if (ascendancyInfo) drawAscendancyBackdrop(context, ascendancyInfo, ascendancyArt(ascendancy), pixel);
+
     // Allocated links glow; everything else stays quiet so the build's path reads first.
     context.strokeStyle = COLOURS.edge;
     context.lineWidth = Math.max(5, 1.2 * pixel);
@@ -472,7 +547,7 @@ function Poe2TreeView({
     }
 
     // Class names on the start nodes, so the tree can be read without hovering.
-    if (state.scale > 0.03) {
+    if (state.scale > 0.1) {
       context.fillStyle = "rgba(233, 214, 178, 0.85)";
       context.font = `${Math.round(13 * pixel)}px Georgia, serif`;
       context.textAlign = "center";
@@ -486,7 +561,7 @@ function Poe2TreeView({
     }
 
     context.restore();
-  }, [graph, allocatedNodes, size.width, size.height, tree.orbitRadii]);
+  }, [graph, allocatedNodes, size.width, size.height, tree.orbitRadii, tree.classStarts, tree.iconAtlas, ascendancy, ascendancyInfo]);
 
   useEffect(() => {
     fit();
