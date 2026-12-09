@@ -7,8 +7,10 @@
 
 import type { GemColor } from "@/domain/models";
 import gemColorsData from "@/data/gem-colors.json";
+import poe2GemColorsData from "@/data/poe2/gem-colors.json";
 
 const GEM_COLOR_DB = gemColorsData as Record<string, string>;
+const POE2_GEM_COLOR_DB = poe2GemColorsData as Record<string, string>;
 
 const CODE_TO_COLOR: Record<string, GemColor> = {
   R: "red",
@@ -16,6 +18,15 @@ const CODE_TO_COLOR: Record<string, GemColor> = {
   B: "blue",
   W: "white",
 };
+
+/**
+ * PoE2 gems are looked up by the game id PoB2 writes (`gemId`), whose last segment
+ * is the key: builds spell the folder both "Gems/" and "Gem/".
+ */
+export function resolvePoe2GemColor(gemId: string): GemColor {
+  const code = POE2_GEM_COLOR_DB[gemId.split("/").at(-1) ?? ""];
+  return CODE_TO_COLOR[code] ?? "white";
+}
 
 export function resolveGemColor(name: string): GemColor {
   // Exact match

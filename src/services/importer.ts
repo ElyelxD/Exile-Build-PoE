@@ -22,7 +22,7 @@ import { ASCENDANCY_BY_CLASS_ID, CLASS_ID_TO_NAME } from "@/domain/poe-classes";
 import { detectGameFromRoot, gameOf, type Game } from "@/domain/game";
 import { createChallengeBuild, rehydrateChallengeBuild } from "@/services/challenge/challenge-build";
 import { parseChallengeCode } from "@/services/challenge/rng";
-import { resolveGemColor } from "@/services/gem-colors";
+import { resolveGemColor, resolvePoe2GemColor } from "@/services/gem-colors";
 import { sanitizePobInlineText, sanitizePobNotes } from "@/services/pob-display";
 import { resolveGemIcons, resolveItemIcons } from "@/services/poe-icons";
 import { t } from "@/i18n";
@@ -674,7 +674,7 @@ export function parsePobData(xml: string): {
         ) as import("@/domain/models").GemQualityType;
 
         // Gem color: infer from skill path or keywords
-        const gemColor = resolveGemColor(name);
+        const gemColor = game === "poe2" ? resolvePoe2GemColor(attribute(gem, "gemId")) : resolveGemColor(name);
 
         return {
           id: `${setId}-${groupIndex + 1}-${gemIndex + 1}`,

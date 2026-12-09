@@ -85,6 +85,18 @@ describe("PoE2 import", () => {
     expect(pob.skillGroups.flatMap((group) => group.gems).every((gem) => !gem.iconUrl)).toBe(true);
   });
 
+  it("colours PoE2 gems from PoE2's own gem data", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+    const colour = (name: string) =>
+      pob.skillGroups.flatMap((group) => group.gems).find((gem) => gem.name === name)?.gemColor;
+
+    expect(colour("Volcano")).toBe("red");
+    expect(colour("Frost Bomb")).toBe("blue");
+    expect(colour("Multishot II")).toBe("green");
+    // Written as "Metadata/Items/Gem/…" in this build, singular.
+    expect(colour("Raging Spirits")).toBe("blue");
+  });
+
   it("labels PoE2 tree versions apart from PoE1's", () => {
     expect(treeVersionLabel("0_5", "poe2")).toBe("PoE2 0.5");
     expect(treeVersionLabel("0_6", "poe2")).toBe("PoE2 0.6");
