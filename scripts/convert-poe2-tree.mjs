@@ -6,16 +6,25 @@
  * GGG publishes no official PoE2 tree export, so PoB2's copy, which it regenerates
  * from the game files on every patch, is the source.
  *
+ * Passive icons: PoB2 ships them as DDS, which a browser cannot draw. poe2db
+ * mirrors the game's art as WebP under the same paths, so each distinct icon is
+ * fetched from there once, and ffmpeg packs them into one sprite atlas that ships
+ * with the app: the tree then needs no network and makes one image request.
+ *
  * Usage:
  *   node scripts/convert-poe2-tree.mjs [--version 0_5]
  *
- * Writes: src/data/poe2/tree.json
+ * Needs: ffmpeg on PATH (with libwebp), for the atlas.
  *
- * Tree data (c) Grinding Gear Games.
+ * Writes: src/data/poe2/tree.json, src/assets/poe2/passive-icons.webp
+ *
+ * Tree data and art (c) Grinding Gear Games.
  */
 
-import { mkdirSync, writeFileSync } from "fs";
-import { dirname, resolve } from "path";
+import { execFileSync } from "child_process";
+import { existsSync, mkdirSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { dirname, join, resolve } from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -23,11 +32,69 @@ const OUT_PATH = resolve(__dirname, "../src/data/poe2/tree.json");
 const POB2_TREE_URL = (version) =>
   `https://raw.githubusercontent.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/dev/src/TreeData/${version}/tree.json`;
 
+const ATLAS_PATH = resolve(__dirname, "../src/assets/poe2/passive-icons.webp");
+const ART_CDN = "https://cdn.poe2db.tw/image";
+/** Atlas cell size and width, in icons. Read by Poe2TreeCanvas from tree.json. */
+const ATLAS_CELL = 64;
+const ATLAS_COLUMNS = 24;
+
+/** Passive art paths land in a shipped file and become URLs: plain paths only. */
+const SAFE_ART = /^Art\/2DArt\/[A-Za-z0-9_/ -]{1,160}$/;
+
 /** Connection orbit PoB2 uses for links it never draws. */
 const HIDDEN_CONNECTION = 2147483647;
 
 /** Node types, shared with Poe2TreeCanvas. */
 const TYPE = { normal: 0, notable: 1, keystone: 2, jewel: 4, classStart: 5, ascendancy: 6, attribute: 7 };
+
+/**
+ * Downloads each icon (cached between runs) and tiles them, in index order, into
+ * one WebP. A missing icon leaves its cell transparent rather than failing the run.
+ */
+async function buildIconAtlas(iconPaths) {
+  const cacheDir = join(tmpdir(), "exile-build-poe-poe2-passive-icons");
+  const frameDir = join(cacheDir, "frames");
+  mkdirSync(frameDir, { recursive: true });
+
+  let missing = 0;
+  const queue = iconPaths.map((path, index) => ({ path, index }));
+  const worker = async () => {
+    for (let job = queue.shift(); job; job = queue.shift()) {
+      const frame = join(frameDir, `${String(job.index).padStart(4, "0")}.webp`);
+      const cached = join(cacheDir, `${job.path.replace(/[^A-Za-z0-9]+/g, "_")}.webp`);
+      if (!existsSync(cached)) {
+        const response = await fetch(`${ART_CDN}/${encodeURI(job.path)}.webp`);
+        if (response.ok) writeFileSync(cached, Buffer.from(await response.arrayBuffer()));
+      }
+      if (existsSync(cached)) {
+        // Normalise every icon to one transparent square cell.
+        execFileSync("ffmpeg", [
+          "-v", "error", "-y", "-i", cached,
+          "-vf", `scale=${ATLAS_CELL}:${ATLAS_CELL}:force_original_aspect_ratio=decrease,format=rgba,` +
+            `pad=${ATLAS_CELL}:${ATLAS_CELL}:(ow-iw)/2:(oh-ih)/2:color=0x00000000`,
+          "-c:v", "png", "-f", "image2", frame.replace(/\.webp$/, ".png"),
+        ]);
+      } else {
+        missing++;
+        execFileSync("ffmpeg", [
+          "-v", "error", "-y", "-f", "lavfi", "-i", `color=c=0x00000000:s=${ATLAS_CELL}x${ATLAS_CELL},format=rgba`,
+          "-frames:v", "1", "-c:v", "png", "-f", "image2", frame.replace(/\.webp$/, ".png"),
+        ]);
+      }
+    }
+  };
+  // A handful at a time: poe2db is a community site.
+  await Promise.all(Array.from({ length: 4 }, worker));
+
+  const rows = Math.ceil(iconPaths.length / ATLAS_COLUMNS);
+  mkdirSync(dirname(ATLAS_PATH), { recursive: true });
+  execFileSync("ffmpeg", [
+    "-v", "error", "-y", "-framerate", "1", "-i", join(frameDir, "%04d.png"),
+    "-vf", `tile=${ATLAS_COLUMNS}x${rows}:color=0x00000000`,
+    "-frames:v", "1", "-c:v", "libwebp", "-lossless", "0", "-quality", "88", "-pix_fmt", "yuva420p", ATLAS_PATH,
+  ]);
+  return { missing, rows };
+}
 
 function argValue(name, fallback) {
   const index = process.argv.indexOf(name);
@@ -62,6 +129,20 @@ async function main() {
   const source = JSON.parse(await response.text());
 
   const { orbitRadii, orbitAnglesByOrbit } = source.constants;
+  // Nodes share icons (every "+5 to any Attribute" looks the same): store each path
+  // once; extra.i is the icon's cell in the atlas.
+  const iconPaths = [];
+  const iconIndex = new Map();
+  const iconFor = (dds) => {
+    const path = (dds ?? "").replace(/\.dds$/i, "");
+    if (!SAFE_ART.test(path)) return undefined;
+    if (!iconIndex.has(path)) {
+      iconIndex.set(path, iconPaths.length);
+      iconPaths.push(path);
+    }
+    return iconIndex.get(path);
+  };
+  let withIcon = 0;
   // PoB2 numbers groups from 1; the array is 0-based.
   const groupOf = (id) => source.groups[id - 1];
 
@@ -86,6 +167,11 @@ async function main() {
     const y = round(group.y - radius * Math.cos(angle));
 
     const extra = {};
+    const icon = iconFor(node.icon);
+    if (icon !== undefined) {
+      extra.i = icon;
+      withIcon++;
+    }
     if (node.ascendancyName) extra.asc = cleanText(node.ascendancyName);
     if (node.isAscendancyStart) {
       extra.ascStart = true;
@@ -126,8 +212,11 @@ async function main() {
     groups,
     classStarts,
     ascendancyStarts,
+    iconAtlas: { cell: ATLAS_CELL, columns: ATLAS_COLUMNS, count: iconPaths.length },
     nodes,
   };
+
+  const atlas = await buildIconAtlas(iconPaths);
 
   // Re-serialized from a parsed copy, so only plain data reaches the file.
   const json = JSON.stringify(JSON.parse(JSON.stringify(output)));
@@ -137,6 +226,8 @@ async function main() {
   console.log(`PoE2 tree ${version}: ${nodes.length} nodes (${skipped} decorative skipped), ${Object.keys(groups).length} groups`);
   console.log(`Class starts: ${Object.keys(classStarts).join(", ")}`);
   console.log(`Ascendancies: ${Object.keys(ascendancyStarts).length}`);
+  console.log(`Icons: ${withIcon}/${nodes.length} nodes, ${iconPaths.length} distinct images, ${atlas.missing} not found`);
+  console.log(`Atlas: ${ATLAS_COLUMNS}x${atlas.rows} cells of ${ATLAS_CELL}px → ${ATLAS_PATH}`);
   console.log(`Written ${(json.length / 1024).toFixed(0)} KB to ${OUT_PATH}`);
 }
 

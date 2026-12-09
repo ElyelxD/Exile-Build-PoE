@@ -77,12 +77,17 @@ describe("PoE2 import", () => {
     expect(names.some((name) => /Player\b/.test(name))).toBe(false);
   });
 
-  it("leaves PoE2 items and gems without PoE1 icons", () => {
+  it("gives PoE2 gems and items PoE2 art, never PoE1's", () => {
     const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+    const gems = pob.skillGroups.flatMap((group) => group.gems);
+    const icons = [...gems.map((gem) => gem.iconUrl), ...pob.items.map((item) => item.iconUrl)].filter(Boolean);
 
-    expect(pob.items.length).toBeGreaterThan(5);
-    expect(pob.items.every((item) => !item.iconUrl)).toBe(true);
-    expect(pob.skillGroups.flatMap((group) => group.gems).every((gem) => !gem.iconUrl)).toBe(true);
+    expect(icons.length).toBeGreaterThan(20);
+    expect(icons.every((url) => url!.startsWith("https://repoe-fork.github.io/poe2/Art/"))).toBe(true);
+    expect(gems.find((gem) => gem.name === "Volcano")?.iconUrl).toContain("VolcanoSkillGem");
+    expect(gems.find((gem) => gem.name === "Spectre: Vaal Guard")?.iconUrl).toBeTruthy();
+    // A magic ring, its affixes in the name.
+    expect(pob.items.find((item) => item.title === "Buzzing Topaz Ring of the Crystal")?.iconUrl).toContain("TopazRing");
   });
 
   it("colours PoE2 gems from PoE2's own gem data", () => {

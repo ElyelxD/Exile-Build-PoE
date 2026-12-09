@@ -35,6 +35,7 @@
     "data:tree": "node scripts/convert-ggg-tree.mjs --fetch",
     "data:poe2:tree": "node scripts/convert-poe2-tree.mjs",
     "data:poe2:gems": "node scripts/fetch-pob2-gems.mjs",
+    "data:poe2:icons": "node scripts/fetch-poe2-icons.mjs",
     "data:bases": "node scripts/fetch-pob-bases.mjs",
     "data:gems": "node scripts/fetch-pob-gems.mjs",
     "data:icons": "node scripts/fetch-poe-icons.mjs",

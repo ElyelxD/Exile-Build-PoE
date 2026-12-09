@@ -1,3 +1,4 @@
+import passiveIconAtlasUrl from "@/assets/poe2/passive-icons.webp";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
 
@@ -7,8 +8,10 @@ import { t } from "@/i18n";
  * Kept apart from PassiveTreeCanvas, which is built around PoE1's tree export:
  * its sprite sheets, masteries, cluster jewels and evenly spaced orbits. The PoE2
  * tree has none of that (orbits have their own angle tables, links can curve on
- * any radius) and GGG publishes no web sprite sheets for it, so nodes are drawn as
- * shapes: frame size and colour carry the node type.
+ * any radius) and GGG publishes no web sprite sheets for it. Frames are drawn
+ * here; the passive icons inside them come from a sprite atlas that ships with the
+ * app (built by scripts/convert-poe2-tree.mjs), drawn once a node is large enough
+ * on screen to show one.
  *
  * The data is loaded on demand, so PoE1 players never download it.
  */
@@ -19,6 +22,8 @@ type RawNode = [number, number, number, number, string, string, number, NodeExtr
 interface NodeExtra {
   asc?: string;
   ascStart?: boolean;
+  /** The icon's cell in the passive icon atlas. */
+  i?: number;
 }
 
 export interface Poe2TreeData {
@@ -29,6 +34,7 @@ export interface Poe2TreeData {
   groups: Record<string, { x: number; y: number }>;
   classStarts: Record<string, number>;
   ascendancyStarts: Record<string, number>;
+  iconAtlas?: { cell: number; columns: number; count: number };
   nodes: RawNode[];
 }
 
@@ -40,6 +46,7 @@ interface TreeNode {
   name: string;
   stats: string;
   asc?: string;
+  icon?: number;
 }
 
 interface Edge {
@@ -63,17 +70,45 @@ const RADIUS: Record<number, number> = {
 };
 
 const COLOURS = {
-  background: "#080604",
-  edge: "rgba(120, 104, 82, 0.35)",
-  edgeAllocated: "#e2b55a",
-  node: "#2a241c",
-  nodeStroke: "#6f6150",
-  allocated: "#e2b55a",
-  allocatedStroke: "#fff1c9",
-  keystone: "#8fb4d8",
-  jewel: "#7fc8a9",
-  classStart: "#c9a56a",
+  background: "#070504",
+  edge: "rgba(104, 90, 70, 0.4)",
+  edgeAllocated: "#e8bb5c",
+  glow: "rgba(232, 187, 92, 0.55)",
+  node: "#16120d",
+  frame: "#5a4c3a",
+  frameNotable: "#8a7350",
+  frameKeystone: "#7f97ad",
+  frameAllocated: "#e8bb5c",
+  frameAllocatedInner: "#fff0c4",
+  jewel: "#6fb39a",
+  classStart: "#b89763",
+  hover: "#fff7df",
 };
+
+/** Below this on-screen radius a node is a dot: an icon would be a smudge. */
+const ICON_MIN_SCREEN_RADIUS = 6;
+
+/** The passive icon atlas, loaded once and shared by every tree on the page. */
+let atlasImage: HTMLImageElement | null = null;
+let atlasState: "idle" | "loading" | "ready" | "failed" = "idle";
+
+function iconAtlas(): HTMLImageElement | null {
+  if (atlasState === "ready") return atlasImage;
+  if (atlasState === "idle") {
+    atlasState = "loading";
+    const image = new Image();
+    image.onload = () => {
+      atlasImage = image;
+      atlasState = "ready";
+      requestRedraw();
+    };
+    image.onerror = () => {
+      atlasState = "failed";
+    };
+    image.src = passiveIconAtlasUrl;
+  }
+  return null;
+}
 
 let cachedTree: Promise<Poe2TreeData> | null = null;
 
@@ -123,7 +158,17 @@ function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
     const asc = raw[7]?.asc;
     // Every class's ascendancies ring the tree; only the build's own is relevant.
     if (asc && asc !== ascendancy) continue;
-    nodes.set(raw[0], { id: raw[0], x: raw[1], y: raw[2], type: raw[3], name: raw[4], stats: raw[5], asc });
+    const iconIndex = raw[7]?.i;
+    nodes.set(raw[0], {
+      id: raw[0],
+      x: raw[1],
+      y: raw[2],
+      type: raw[3],
+      name: raw[4],
+      stats: raw[5],
+      asc,
+      icon: iconIndex,
+    });
   }
 
   const edges: Edge[] = [];
@@ -161,6 +206,139 @@ function frameBounds(nodes: TreeNode[], allocated: Set<number>) {
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
 
+function drawNode(
+  context: CanvasRenderingContext2D,
+  atlas: Poe2TreeData["iconAtlas"],
+  node: TreeNode,
+  radius: number,
+  allocated: boolean,
+  hovered: boolean,
+  scale: number,
+  pixel: number,
+) {
+  const { x, y } = node;
+  const screenRadius = radius * scale;
+
+  // Zoomed out, a node is a dot: frames and icons would only be noise. The
+  // build's nodes keep a minimum size so its path still reads as a chain.
+  if (screenRadius < ICON_MIN_SCREEN_RADIUS) {
+    const minimum = (allocated ? 3.2 : node.type === TYPE.normal || node.type === TYPE.attribute ? 1.2 : 2) / scale;
+    context.beginPath();
+    context.arc(x, y, Math.max(radius * 0.8, minimum), 0, Math.PI * 2);
+    if (allocated) {
+      context.fillStyle = COLOURS.frameAllocated;
+    } else if (hovered) {
+      context.fillStyle = COLOURS.hover;
+    } else if (node.type === TYPE.keystone) {
+      context.fillStyle = COLOURS.frameKeystone;
+    } else if (node.type === TYPE.jewel) {
+      context.fillStyle = COLOURS.jewel;
+    } else if (node.type === TYPE.notable || node.type === TYPE.classStart) {
+      context.fillStyle = COLOURS.frameNotable;
+    } else {
+      context.fillStyle = COLOURS.frame;
+    }
+    context.fill();
+    if (allocated) {
+      context.lineWidth = 1.2 / scale;
+      context.strokeStyle = COLOURS.frameAllocatedInner;
+      context.stroke();
+    }
+    return;
+  }
+
+  if (node.type === TYPE.jewel) {
+    context.beginPath();
+    context.moveTo(x, y - radius);
+    context.lineTo(x + radius, y);
+    context.lineTo(x, y + radius);
+    context.lineTo(x - radius, y);
+    context.closePath();
+    context.fillStyle = allocated ? "#24453a" : COLOURS.node;
+    context.fill();
+    context.lineWidth = Math.max(5, 1.5 * pixel);
+    context.strokeStyle = allocated ? COLOURS.frameAllocated : COLOURS.jewel;
+    context.stroke();
+    return;
+  }
+
+  if (allocated) {
+    context.save();
+    context.shadowColor = COLOURS.glow;
+    context.shadowBlur = 14;
+  }
+
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.fillStyle = COLOURS.node;
+  context.fill();
+  if (allocated) context.restore();
+
+  // The passive's own icon, once the node is big enough on screen to show it.
+  if (node.icon !== undefined && atlas && screenRadius >= ICON_MIN_SCREEN_RADIUS) {
+    const image = iconAtlas();
+    if (image) {
+      const sourceX = (node.icon % atlas.columns) * atlas.cell;
+      const sourceY = Math.floor(node.icon / atlas.columns) * atlas.cell;
+      context.save();
+      context.beginPath();
+      context.arc(x, y, radius * 0.86, 0, Math.PI * 2);
+      context.clip();
+      context.globalAlpha = allocated ? 1 : 0.42;
+      context.drawImage(
+        image,
+        sourceX,
+        sourceY,
+        atlas.cell,
+        atlas.cell,
+        x - radius * 0.86,
+        y - radius * 0.86,
+        radius * 1.72,
+        radius * 1.72,
+      );
+      context.restore();
+    }
+  }
+
+  const heavy = node.type === TYPE.notable || node.type === TYPE.keystone || node.type === TYPE.classStart;
+  let frame: string = COLOURS.frame;
+  if (node.type === TYPE.notable) frame = COLOURS.frameNotable;
+  if (node.type === TYPE.keystone) frame = COLOURS.frameKeystone;
+  if (node.type === TYPE.classStart) frame = COLOURS.classStart;
+  if (allocated) frame = COLOURS.frameAllocated;
+  if (hovered) frame = COLOURS.hover;
+
+  context.beginPath();
+  context.arc(x, y, radius, 0, Math.PI * 2);
+  context.lineWidth = Math.max(heavy ? 7 : 4, (heavy ? 2.2 : 1.3) * pixel);
+  context.strokeStyle = frame;
+  context.stroke();
+
+  // Notables and keystones get the second, outer ring the game gives them.
+  if (heavy) {
+    context.beginPath();
+    context.arc(x, y, radius + Math.max(7, 2.5 * pixel), 0, Math.PI * 2);
+    context.lineWidth = Math.max(3, pixel);
+    context.strokeStyle = allocated ? COLOURS.frameAllocatedInner : frame;
+    context.globalAlpha = 0.55;
+    context.stroke();
+    context.globalAlpha = 1;
+  }
+}
+
+/** Redraws every mounted tree once the atlas arrives, coalesced into one frame. */
+let redrawScheduled = false;
+const redrawListeners = new Set<() => void>();
+
+function requestRedraw() {
+  if (redrawScheduled) return;
+  redrawScheduled = true;
+  requestAnimationFrame(() => {
+    redrawScheduled = false;
+    for (const listener of redrawListeners) listener();
+  });
+}
+
 function Poe2TreeView({
   tree,
   allocatedNodes,
@@ -180,6 +358,7 @@ function Poe2TreeView({
   const view = useRef({ centreX: 0, centreY: 0, scale: 0.05, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 });
 
   const graph = useMemo(() => buildGraph(tree, ascendancy), [tree, ascendancy]);
+  const hoveredRef = useRef<number | null>(null);
 
   useEffect(() => {
     const element = wrapRef.current;
@@ -214,6 +393,14 @@ function Poe2TreeView({
     canvas.height = size.height * dpr;
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.fillStyle = COLOURS.background;
+    context.fillRect(0, 0, size.width, size.height);
+    const vignette = context.createRadialGradient(
+      size.width / 2, size.height / 2, Math.min(size.width, size.height) * 0.1,
+      size.width / 2, size.height / 2, Math.max(size.width, size.height) * 0.75,
+    );
+    vignette.addColorStop(0, "rgba(60, 44, 24, 0.35)");
+    vignette.addColorStop(1, "rgba(0, 0, 0, 0)");
+    context.fillStyle = vignette;
     context.fillRect(0, 0, size.width, size.height);
 
     const state = view.current;
@@ -254,43 +441,48 @@ function Poe2TreeView({
       context.stroke();
     };
 
+    // Allocated links glow; everything else stays quiet so the build's path reads first.
     context.strokeStyle = COLOURS.edge;
-    context.lineWidth = Math.max(6, 1.5 * pixel);
+    context.lineWidth = Math.max(5, 1.2 * pixel);
     for (const edge of graph.edges) {
       if (!(allocatedNodes.has(edge.from.id) && allocatedNodes.has(edge.to.id))) strokeEdge(edge);
     }
 
+    context.save();
     context.strokeStyle = COLOURS.edgeAllocated;
-    context.lineWidth = Math.max(12, 3 * pixel);
+    context.shadowColor = COLOURS.glow;
+    context.shadowBlur = 10;
+    context.lineWidth = Math.max(10, 3 * pixel);
     for (const edge of graph.edges) {
       if (allocatedNodes.has(edge.from.id) && allocatedNodes.has(edge.to.id)) strokeEdge(edge);
     }
+    context.restore();
+
+    const viewLeft = state.centreX - (size.width / 2 + state.offsetX) / state.scale;
+    const viewTop = state.centreY - (size.height / 2 + state.offsetY) / state.scale;
+    const viewRight = viewLeft + size.width / state.scale;
+    const viewBottom = viewTop + size.height / state.scale;
+    const hovered = hoveredRef.current;
 
     for (const node of graph.nodes) {
-      const allocated = allocatedNodes.has(node.id);
       const radius = RADIUS[node.type] ?? 22;
-      context.beginPath();
-      if (node.type === TYPE.jewel) {
-        context.rect(node.x - radius, node.y - radius, radius * 2, radius * 2);
-      } else {
-        context.arc(node.x, node.y, radius, 0, Math.PI * 2);
+      if (node.x + radius < viewLeft || node.x - radius > viewRight) continue;
+      if (node.y + radius < viewTop || node.y - radius > viewBottom) continue;
+      drawNode(context, tree.iconAtlas, node, radius, allocatedNodes.has(node.id), node.id === hovered, state.scale, pixel);
+    }
+
+    // Class names on the start nodes, so the tree can be read without hovering.
+    if (state.scale > 0.03) {
+      context.fillStyle = "rgba(233, 214, 178, 0.85)";
+      context.font = `${Math.round(13 * pixel)}px Georgia, serif`;
+      context.textAlign = "center";
+      for (const [className, nodeId] of Object.entries(tree.classStarts)) {
+        const node = graph.nodes.find((entry) => entry.id === nodeId);
+        if (!node) continue;
+        const sharing = Object.entries(tree.classStarts).filter(([, id]) => id === nodeId).map(([name]) => name);
+        if (sharing[0] !== className) continue;
+        context.fillText(sharing.join(" · "), node.x, node.y - (RADIUS[TYPE.classStart] + 18 * pixel));
       }
-
-      let fill = COLOURS.node;
-      if (node.type === TYPE.keystone) fill = "#1d2a36";
-      if (node.type === TYPE.classStart) fill = "#3a2d18";
-      if (allocated) fill = COLOURS.allocated;
-      context.fillStyle = fill;
-      context.fill();
-
-      let stroke = COLOURS.nodeStroke;
-      if (node.type === TYPE.keystone) stroke = COLOURS.keystone;
-      if (node.type === TYPE.jewel) stroke = COLOURS.jewel;
-      if (node.type === TYPE.classStart) stroke = COLOURS.classStart;
-      if (allocated) stroke = COLOURS.allocatedStroke;
-      context.strokeStyle = stroke;
-      context.lineWidth = Math.max(node.type === TYPE.notable || node.type === TYPE.keystone ? 6 : 3, pixel);
-      context.stroke();
     }
 
     context.restore();
@@ -303,6 +495,14 @@ function Poe2TreeView({
 
   const drawRef = useRef(draw);
   drawRef.current = draw;
+
+  useEffect(() => {
+    const listener = () => drawRef.current();
+    redrawListeners.add(listener);
+    return () => {
+      redrawListeners.delete(listener);
+    };
+  }, []);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -368,6 +568,11 @@ function Poe2TreeView({
     const y = event.clientY - rect.top;
     const hit = hitTest(x, y);
     setTooltip(hit && hit.name ? { node: hit, x, y } : null);
+    const hoveredId = hit?.id ?? null;
+    if (hoveredRef.current !== hoveredId) {
+      hoveredRef.current = hoveredId;
+      draw();
+    }
   };
 
   const zoomBy = (factor: number) => {

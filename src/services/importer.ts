@@ -25,6 +25,7 @@ import { parseChallengeCode } from "@/services/challenge/rng";
 import { resolveGemColor, resolvePoe2GemColor } from "@/services/gem-colors";
 import { sanitizePobInlineText, sanitizePobNotes } from "@/services/pob-display";
 import { resolveGemIcons, resolveItemIcons } from "@/services/poe-icons";
+import { resolvePoe2Icons } from "@/services/poe2-icons";
 import { t } from "@/i18n";
 
 function getDesktopBridge() {
@@ -793,11 +794,12 @@ export function parsePobData(xml: string): {
   const notes = sanitizePobNotes(notesElement?.textContent ?? "");
 
   // Resolve icon URLs from poe-icons.json
-  // The icon tables are PoE1's: a PoE2 gem or base that happens to share a name
-  // would get the PoE1 art, so PoE2 builds go without until they have their own.
+  // Each game has its own icon table: PoE1 and PoE2 share names but not art.
   if (game === "poe1") {
     resolveGemIcons(skillGroups.flatMap((g) => g.gems));
     resolveItemIcons(items);
+  } else {
+    resolvePoe2Icons(skillGroups.flatMap((g) => g.gems), items);
   }
 
   const pob: PobData = {
@@ -1070,6 +1072,8 @@ export function rehydrateImportedBuild(build: Build): Build {
   if (gameOf(build) === "poe1") {
     resolveGemIcons(build.pob.skillGroups.flatMap((g) => g.gems));
     resolveItemIcons(build.pob.items);
+  } else {
+    resolvePoe2Icons(build.pob.skillGroups.flatMap((g) => g.gems), build.pob.items);
   }
 
   return {

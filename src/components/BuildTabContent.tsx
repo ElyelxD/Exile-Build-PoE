@@ -346,7 +346,11 @@ function SkillBoard({
               </div>
               <span className="pill">
                 {game === "poe2"
-                  ? t("gems.supportCount", { count: displayGems.length - 1 })
+                  ? displayGems.length <= 1
+                    ? t("gems.noSupports")
+                    : displayGems.length === 2
+                      ? t("gems.oneSupport")
+                      : t("gems.supportCount", { count: displayGems.length - 1 })
                   : displayGems.length > 1
                     ? t("gems.linkCount", { count: displayGems.length })
                     : t("gems.gemCount", { count: displayGems.length })}
@@ -369,6 +373,7 @@ function SkillBoard({
                   >
                     {index < displayGems.length - 1 && <span className="skill-link" />}
                     <GemIcon
+                      color={gem.gemColor}
                       iconUrl={gem.iconUrl}
                       isPrimary={index === 0}
                       name={sanitizePobInlineText(gem.name)}
@@ -411,7 +416,30 @@ const SOCKET_COLORS: Record<string, string> = {
   R: "#c03030", G: "#30a030", B: "#4070d0", W: "#c8c8c8", A: "#606060", DV: "#a020f0",
 };
 
+/** PoE2 writes rune sockets as "Sockets: S S": no colours and no links. */
+function countRuneSockets(rawText: string): number | null {
+  const match = rawText.match(/^Sockets:\s*(.+)$/im);
+  if (!match) return null;
+  const sockets = match[1].trim().split(/[\s-]+/);
+  return sockets.every((socket) => socket.toUpperCase() === "S") ? sockets.length : null;
+}
+
 function ItemSocketDisplay({ item }: { item: PobItem }) {
+  const { t } = useI18n();
+  const runeSockets = countRuneSockets(item.rawText);
+  if (runeSockets) {
+    return (
+      <div className="gear-sockets">
+        <span className="gear-sockets-summary">{t("gear.runeSockets", { count: runeSockets })}</span>
+        <div className="gear-sockets-visual">
+          {Array.from({ length: runeSockets }, (_, index) => (
+            <span className="gear-socket-dot gear-socket-dot--rune" key={index} />
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   const groups = parseItemSockets(item.rawText);
   if (!groups) return null;
 

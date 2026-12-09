@@ -110,3 +110,5 @@ This is a community-made tool and is not affiliated with or endorsed by Grinding
 Path of Exile is a trademark of Grinding Gear Games.
 
 Game images and item icons are © Grinding Gear Games and used in compliance with the [Path of Exile Fan Creation Policy](https://www.pathofexile.com/legal/fan-content-policy).
+
+Path of Exile 2 art: the passive tree and gem data come from [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), passive icons from [poe2db](https://poe2db.tw), and gem and item icons from [RePoE](https://github.com/repoe-fork/repoe-fork). Thanks to all three projects.

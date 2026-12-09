@@ -2435,6 +2435,11 @@ textarea {
   white-space: nowrap;
 }
 
+.gear-socket-dot--rune {
+  background: radial-gradient(circle at 35% 35%, #d9c7a0, #6b5a3c 70%);
+  box-shadow: 0 0 0 1px rgba(226, 192, 125, 0.5);
+}
+
 .soon-tag {
   margin-left: 2px;
   font-size: 0.6rem;

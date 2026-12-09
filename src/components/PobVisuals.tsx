@@ -1,3 +1,5 @@
+import type { GemColor } from "@/domain/models";
+
 type GemTone = "strength" | "dexterity" | "intelligence" | "hybrid";
 type SlotIconKey =
   | "weapon"
@@ -210,18 +212,28 @@ function SlotGlyph({ icon }: { icon: SlotIconKey }) {
   }
 }
 
+const TONE_BY_COLOR: Record<GemColor, GemTone> = {
+  red: "strength",
+  green: "dexterity",
+  blue: "intelligence",
+  white: "hybrid",
+};
+
 export function GemIcon({
   name,
   rawName,
   iconUrl,
+  color,
   isPrimary = false,
 }: {
   name: string;
   rawName: string;
   iconUrl?: string;
+  /** The colour the importer resolved from game data; guessed from the name only without it. */
+  color?: GemColor;
   isPrimary?: boolean;
 }) {
-  const tone = classifyGemTone(name, rawName);
+  const tone = color ? TONE_BY_COLOR[color] : classifyGemTone(name, rawName);
 
   if (iconUrl) {
     return (
