@@ -626,6 +626,18 @@ function GearBoard({
                   </div>
                   <ItemSocketDisplay item={item} />
                   {!condensed && <ItemModBlock item={item} />}
+                  {item.recommendedStats && item.recommendedStats.length > 0 && (
+                    <div className="gear-item-recommended">
+                      <span className="mini-help-title">{t("gear.recommendedStats")}</span>
+                      <div className="token-row">
+                        {item.recommendedStats.map((stat) => (
+                          <span className="token is-muted" key={stat}>
+                            {stat}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               ) : (
                 <div className="gear-empty">

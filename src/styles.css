@@ -1879,6 +1879,12 @@ button {
   background: rgba(255, 255, 255, 0.015);
 }
 
+.gear-item-recommended {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .gear-item-card {
   display: flex;
   flex-direction: column;

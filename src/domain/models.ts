@@ -140,6 +140,11 @@ export interface PobItem {
   quality?: number;
   corrupted?: boolean;
   influences?: ItemInfluence[];
+  /**
+   * Stats worth rolling on this slot. Only challenge items carry them: their
+   * bases come without mods, so the card says what to look for instead.
+   */
+  recommendedStats?: string[];
 }
 
 export interface PobData {

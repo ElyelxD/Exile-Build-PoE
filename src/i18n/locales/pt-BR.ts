@@ -187,6 +187,7 @@ const ptBR: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "Gear exata do PoB",
   "gear.noItem": "Sem item",
+  "gear.recommendedStats": "Status recomendados",
   "gear.flasks": "Frascos",
   "gear.importedFlask": "Frasco importado",
   "gear.swapAndExtra": "Swap e sockets extras",
@@ -412,6 +413,7 @@ const ptBR: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "Base sugerida · requer nível {{level}}",
   "challenge.stat.life": "Vida Máxima",
   "challenge.stat.resistances": "Resistências Elementais",
+  "challenge.stat.movementSpeed": "Velocidade de Movimento",
   "challenge.card.treePoints": "Pontos de passivas",
   "challenge.card.treePointsNote": "Alocação sugerida — só os nós obrigatórios são regra",
   "challenge.group.movement": "Movimento",
