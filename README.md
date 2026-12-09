@@ -1,14 +1,14 @@
 # Exile Build PoE
 
-Open-source Windows desktop overlay for Path of Exile build progression, powered by Path of Building imports.
+Open-source Windows desktop overlay for Path of Exile 1 and Path of Exile 2 build progression, powered by Path of Building imports.
 
 ## Quick Start
 
 1. **Download** the latest installer from [GitHub Releases](https://github.com/IrugaDesu/Exile-Build-PoE/releases/latest)
 2. **Grab a build** from any of these sources:
-   - [Path of Building](https://pathofbuilding.community/) — Copy → Share → Generate
+   - [Path of Building](https://pathofbuilding.community/) or [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) — Copy → Share → Generate
    - [pobb.in](https://pobb.in) — Paste the share link directly
-   - [Mobalytics](https://mobalytics.gg/poe) — Copy the PoB code from any build guide
+   - [Mobalytics](https://mobalytics.gg/poe) — Use the guide's Path of Building export and paste the code (Mobalytics links can't be read directly)
    - [PoE Ninja](https://poe.ninja/builds) — Copy the PoB code from any character
    - [Maxroll](https://maxroll.gg/poe) — Copy the PoB code from any guide
    - [Pastebin](https://pastebin.com) — Paste the pastebin link
@@ -23,6 +23,7 @@ The overlay shows your next objectives, current level, and gem/gear targets whil
 
 Exile Build PoE bridges the gap between planning a build in Path of Building and actually playing it. Instead of alt-tabbing to PoB every few minutes, the overlay keeps your roadmap visible while you play.
 
+- **PoE1 and PoE2** — Import builds from either game: the app recognises a Path of Building for PoE2 export by itself. PoE2 builds get their own passive tree (with every class and ascendancy of the current patch), supports shown inside each skill gem, rune sockets on items and a PoE1/PoE2 filter in the build list. Random challenges are PoE1-only for now.
 - **In-Game Overlay** — Always-on-top overlay with tabs, level tracking, progress checklist, and configurable opacity. Toggle with a hotkey.
 - **Challenge Mode** — Roll a random challenge in Easy, Medium, Hard or Extreme: a class, an ascendancy, a mandated main skill and, as difficulty climbs, a mandated weapon, unique, keystone, banned supports and brutal extra rules. Every rule is a checklist objective in the overlay. Each challenge also comes with a **suggested passive tree** (real pathfinding, inside the level's point budget) and **suggested gear** (real base types you can actually equip). Challenges are identified by a shareable seed (`hard:8F3K22`) — paste a friend's seed to play the exact same challenge.
 - **Full PoB Import** — Paste a pobb.in link, pastebin URL, raw export code, or load a `.xml` file. Extracts passive tree, gems, gear, labs, masteries, jewels, and notes.

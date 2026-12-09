@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - 2026-12-09
+
+### Added
+
+- **Path of Exile 2 support.** Paste a build exported from Path of Building for
+  PoE2 (code, pobb.in link or `.xml`) and the app recognises it as a PoE2 build by
+  itself.
+  - **Passive tree** for PoE2, with every class and ascendancy of patch 0.5: the
+    build's path drawn over the whole tree, curved links included, plus zoom,
+    pan and node tooltips. Only the build's own ascendancy is shown.
+  - **Gems:** each skill lists the supports socketed into it, with PoE2 names
+    ("Multishot II") and gem colours from PoE2's own gem data.
+  - **Gear:** PoE2 items as PoB exports them, runes, Spirit and charm slots
+    included.
+  - **Build list:** an All / PoE1 / PoE2 filter and a PoE2 label on each PoE2 build.
+    PoE2 builds are grouped under their patch ("PoE2 0.5").
+- Pasting a Mobalytics link now explains that the site can't be read directly and
+  to use the guide's Path of Building export, instead of failing with a network
+  error.
+
+### Changed
+
+- The random challenge says it is PoE1-only for now.
+- The main skill of an imported build is the one Path of Building calculates
+  (`mainSocketGroup`), not just the first skill group.
+- A build whose character has not ascended yet no longer gets "None" as its
+  ascendancy.
+
+### Fixed
+
+- The passive tree's point count printed the number twice ("50 50 points").
+
 ## [1.3.0] - 2026-12-09
 
 ### Fixed
