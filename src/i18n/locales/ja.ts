@@ -20,6 +20,9 @@ const ja: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "ローカルビルド",
+  "labs.characterEyebrow": "キャラクター {{order}}",
+  "builds.gameFilter": "ゲームでビルドを絞り込む",
+  "builds.gameAll": "すべて",
   "builds.empty": "まだPath of Buildingがインポートされていません。",
   "builds.activeBuild": "アクティブビルド",
   "builds.delete": "ビルドを削除",
@@ -179,6 +182,7 @@ const ja: Record<TranslationKey, string> = {
   "gems.linksAndGems": "リンクとジェム",
   "gems.activeSkillSet": "アクティブスキルセット",
   "gems.linkCount": "{{count}}リンク",
+  "gems.supportCount": "サポート {{count}}",
   "gems.gemCount": "ジェム {{count}}個",
   "gems.primaryGem": "メインジェム",
   "gems.activeLink": "アクティブリンク",
@@ -346,6 +350,7 @@ const ja: Record<TranslationKey, string> = {
   "challenge.loadSeed": "シードを読み込む",
   "challenge.invalidSeed": "シードが無効です。hard:8F3K22 のような形式が必要です。",
   "challenge.badge": "チャレンジ",
+  "challenge.poe1Only": "ランダムチャレンジは現在PoE1のみ対応です。",
   "challenge.copySeed": "シードをコピー",
   "challenge.rule.class": "{{className}} をプレイ — アセンダンシー {{ascendancy}}",
   "challenge.rule.skill": "メインスキルは {{skill}}",

@@ -17,6 +17,9 @@ const de: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "Lokale Builds",
+  "labs.characterEyebrow": "Charakter {{order}}",
+  "builds.gameFilter": "Builds nach Spiel filtern",
+  "builds.gameAll": "Alle",
   "builds.empty": "Noch kein Path of Building importiert.",
   "builds.activeBuild": "Aktiver Build",
   "builds.delete": "Build löschen",
@@ -174,6 +177,7 @@ const de: Record<TranslationKey, string> = {
   "gems.linksAndGems": "Links und Gems",
   "gems.activeSkillSet": "Aktives Skill Set",
   "gems.linkCount": "{{count}}-Link",
+  "gems.supportCount": "{{count}} Supports",
   "gems.gemCount": "{{count}} Gem",
   "gems.primaryGem": "Prim\u00e4rer Gem",
   "gems.activeLink": "Aktiver Link",
@@ -337,6 +341,7 @@ const de: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Seed laden",
   "challenge.invalidSeed": "Ungültiger Seed. Erwartet wird z. B. hard:8F3K22.",
   "challenge.badge": "Challenge",
+  "challenge.poe1Only": "Zufällige Herausforderungen gibt es vorerst nur für PoE1.",
   "challenge.copySeed": "Seed kopieren",
   "challenge.rule.class": "Spiele {{className}} — Aufstieg {{ascendancy}}",
   "challenge.rule.skill": "Hauptskill muss {{skill}} sein",

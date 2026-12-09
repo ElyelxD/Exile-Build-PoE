@@ -19,6 +19,9 @@ const th: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "บิลด์ในเครื่อง",
+  "labs.characterEyebrow": "ตัวละคร {{order}}",
+  "builds.gameFilter": "กรองบิลด์ตามเกม",
+  "builds.gameAll": "ทั้งหมด",
   "builds.empty": "ยังไม่มีการนำเข้า Path of Building",
   "builds.activeBuild": "บิลด์ที่ใช้งาน",
   "builds.delete": "ลบบิลด์",
@@ -176,6 +179,7 @@ const th: Record<TranslationKey, string> = {
   "gems.linksAndGems": "ลิงก์และเจม",
   "gems.activeSkillSet": "เซ็ตสกิลที่ใช้งาน",
   "gems.linkCount": "{{count}} ลิงก์",
+  "gems.supportCount": "ซัพพอร์ต {{count}}",
   "gems.gemCount": "{{count}} เจม",
   "gems.primaryGem": "เจมหลัก",
   "gems.activeLink": "ลิงก์ที่ใช้งาน",
@@ -339,6 +343,7 @@ const th: Record<TranslationKey, string> = {
   "challenge.loadSeed": "โหลดซีด",
   "challenge.invalidSeed": "ซีดไม่ถูกต้อง ต้องเป็นรูปแบบ hard:8F3K22",
   "challenge.badge": "ชาเลนจ์",
+  "challenge.poe1Only": "ชาเลนจ์แบบสุ่มรองรับเฉพาะ PoE1 ในตอนนี้",
   "challenge.copySeed": "คัดลอกซีด",
   "challenge.rule.class": "เล่น {{className}} — แอสเซนแดนซี {{ascendancy}}",
   "challenge.rule.skill": "สกิลหลักต้องเป็น {{skill}}",

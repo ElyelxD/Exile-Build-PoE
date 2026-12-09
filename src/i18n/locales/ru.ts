@@ -17,6 +17,9 @@ const ru: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "Локальные билды",
+  "labs.characterEyebrow": "Персонаж {{order}}",
+  "builds.gameFilter": "Фильтр билдов по игре",
+  "builds.gameAll": "Все",
   "builds.empty": "Ещё не импортировано ни одного Path of Building.",
   "builds.activeBuild": "Активный билд",
   "builds.delete": "Удалить билд",
@@ -174,6 +177,7 @@ const ru: Record<TranslationKey, string> = {
   "gems.linksAndGems": "Линки и гемы",
   "gems.activeSkillSet": "Активный набор скиллов",
   "gems.linkCount": "{{count}}-линк",
+  "gems.supportCount": "Поддержек: {{count}}",
   "gems.gemCount": "{{count}} гем",
   "gems.primaryGem": "Основной гем",
   "gems.activeLink": "Активный линк",
@@ -337,6 +341,7 @@ const ru: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Загрузить сид",
   "challenge.invalidSeed": "Неверный сид. Ожидается вид hard:8F3K22.",
   "challenge.badge": "Вызов",
+  "challenge.poe1Only": "Случайные испытания пока только для PoE1.",
   "challenge.copySeed": "Скопировать сид",
   "challenge.rule.class": "Играй за {{className}} — аскенданси {{ascendancy}}",
   "challenge.rule.skill": "Основной скилл — {{skill}}",

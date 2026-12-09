@@ -47,10 +47,18 @@ describe("PoE2 import", () => {
     expect(spec.nodeIds).toContain(64653);
   });
 
-  it("does not call an unascended character's ascendancy 'None'", () => {
-    const { ascendancy } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+  it("does not call an unascended character's ascendancy 'None', nor name the build after it", () => {
+    const { ascendancy, name } = parsePobData(readFileSync(FIXTURE, "utf-8"));
 
     expect(ascendancy).not.toBe("None");
+    expect(name).toBe("Witch Raging Spirits");
+  });
+
+  it("takes the main skill from PoB's mainSocketGroup, not the first group", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+
+    // mainSocketGroup="6": the sixth group of the active set.
+    expect(pob.mainSkill).toBe("Raging Spirits");
   });
 
   it("keeps the skills with the supports socketed in them", () => {

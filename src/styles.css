@@ -2375,6 +2375,34 @@ textarea {
   gap: 4px;
 }
 
+.build-game-filter {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+.build-game-option {
+  flex: 1;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--text-2, var(--text-1));
+  font-family: inherit;
+  font-size: 0.74rem;
+  cursor: pointer;
+}
+
+.build-game-option.is-active {
+  border-color: var(--border-strong);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+}
+
+.build-game-chip {
+  margin-left: 4px;
+}
+
 .build-filter {
   width: 100%;
   padding: 5px 8px;

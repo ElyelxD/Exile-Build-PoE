@@ -457,11 +457,10 @@ function resolveBuildName(buildElement: Element | null, className: string, ascen
     return explicit;
   }
 
-  if (mainSkill) {
-    return `${className} ${ascendancy} ${mainSkill}`;
-  }
+  // Before ascending there is no ascendancy to name the build after.
+  const parts = ascendancy === t("importer.noAscendancy") ? [className] : [className, ascendancy];
 
-  return `${className} ${ascendancy}`;
+  return [...parts, mainSkill].filter(Boolean).join(" ");
 }
 
 function gemCategoryFromGroup(group: PobSkillGroup, mainSkill?: string): GemCategory {
@@ -711,7 +710,16 @@ export function parsePobData(xml: string): {
     });
   });
 
+  // PoB records the group it calculates as `mainSocketGroup`: a 1-based index into
+  // the active skill set (PoB2 writes `mainSkillIndex` in newer exports).
+  const mainGroupIndex =
+    attributeNumber(buildElement, "mainSocketGroup") ?? attributeNumber(buildElement, "mainSkillIndex");
+  const activeGroups = skillGroups.filter((group) => group.isSelected);
+  const pobMainGroup =
+    mainGroupIndex && Number.isInteger(mainGroupIndex) ? activeGroups[mainGroupIndex - 1] : undefined;
+
   const mainSkill =
+    (pobMainGroup?.enabled ? pobMainGroup.label : undefined) ||
     skillGroups.find((group) => group.isSelected && group.enabled)?.label ||
     skillGroups.find((group) => group.enabled)?.label ||
     skillGroups[0]?.label;

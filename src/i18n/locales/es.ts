@@ -17,6 +17,9 @@ const es: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "Builds locales",
+  "labs.characterEyebrow": "Personaje {{order}}",
+  "builds.gameFilter": "Filtrar builds por juego",
+  "builds.gameAll": "Todas",
   "builds.empty": "Aún no se ha importado ningún Path of Building.",
   "builds.activeBuild": "Build activa",
   "builds.delete": "Eliminar build",
@@ -174,6 +177,7 @@ const es: Record<TranslationKey, string> = {
   "gems.linksAndGems": "Links y gems",
   "gems.activeSkillSet": "Skill set activo",
   "gems.linkCount": "{{count}}-link",
+  "gems.supportCount": "{{count}} soportes",
   "gems.gemCount": "{{count}} gem",
   "gems.primaryGem": "Gem principal",
   "gems.activeLink": "Link activo",
@@ -337,6 +341,7 @@ const es: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Cargar semilla",
   "challenge.invalidSeed": "Semilla inválida. Se espera algo como hard:8F3K22.",
   "challenge.badge": "Desafío",
+  "challenge.poe1Only": "Los desafíos aleatorios son solo para PoE1 por ahora.",
   "challenge.copySeed": "Copiar semilla",
   "challenge.rule.class": "Juega {{className}} — ascendencia {{ascendancy}}",
   "challenge.rule.skill": "La habilidad principal debe ser {{skill}}",

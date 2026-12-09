@@ -17,6 +17,9 @@ const zhCN: Record<TranslationKey, string> = {
 
   // ── 构建列表 ──
   "builds.heading": "本地构建",
+  "labs.characterEyebrow": "角色 {{order}}",
+  "builds.gameFilter": "按游戏筛选构筑",
+  "builds.gameAll": "全部",
   "builds.empty": "还没有导入 Path of Building。",
   "builds.activeBuild": "当前构建",
   "builds.delete": "删除构建",
@@ -174,6 +177,7 @@ const zhCN: Record<TranslationKey, string> = {
   "gems.linksAndGems": "连接与宝石",
   "gems.activeSkillSet": "当前技能组",
   "gems.linkCount": "{{count}} 连",
+  "gems.supportCount": "{{count}} 个辅助",
   "gems.gemCount": "{{count}} 个宝石",
   "gems.primaryGem": "主宝石",
   "gems.activeLink": "当前连接",
@@ -337,6 +341,7 @@ const zhCN: Record<TranslationKey, string> = {
   "challenge.loadSeed": "载入种子",
   "challenge.invalidSeed": "种子无效，格式应为 hard:8F3K22。",
   "challenge.badge": "挑战",
+  "challenge.poe1Only": "随机挑战目前仅支持 PoE1。",
   "challenge.copySeed": "复制种子",
   "challenge.rule.class": "使用 {{className}} — 升华 {{ascendancy}}",
   "challenge.rule.skill": "主技能必须是 {{skill}}",

@@ -23,7 +23,7 @@ import {
 } from "@/services/pob-selectors";
 import { treeVersionLabel } from "@/services/importer";
 import { Poe2TreeCanvas } from "@/components/Poe2TreeCanvas";
-import { gameOf } from "@/domain/game";
+import { gameOf, type Game } from "@/domain/game";
 import { useI18n } from "@/i18n";
 import { PassiveTreeCanvas, JewelSocketInfo } from "@/components/PassiveTreeCanvas";
 import { decodeTreeUrl } from "@/services/tree-decoder";
@@ -316,8 +316,11 @@ function itemDetailedMods(item: PobItem) {
 
 function SkillBoard({
   groups,
+  game = "poe1",
 }: {
   groups: PobSkillGroup[];
+  /** PoE2 sockets supports into the skill gem itself, so there are no links to count. */
+  game?: Game;
 }) {
   const { t } = useI18n();
 
@@ -342,9 +345,11 @@ function SkillBoard({
                 <h4>{sanitizePobInlineText(group.label)}</h4>
               </div>
               <span className="pill">
-                {displayGems.length > 1
-                  ? t("gems.linkCount", { count: displayGems.length })
-                  : t("gems.gemCount", { count: displayGems.length })}
+                {game === "poe2"
+                  ? t("gems.supportCount", { count: displayGems.length - 1 })
+                  : displayGems.length > 1
+                    ? t("gems.linkCount", { count: displayGems.length })
+                    : t("gems.gemCount", { count: displayGems.length })}
               </span>
             </div>
 
@@ -924,7 +929,7 @@ export function BuildTabContent({
                   <span className="tree-version-badge">{treeVersionLabel(activeTreeSpec.treeVersion, "poe2")}</span>
                 )}
                 <span className="detail-meta">
-                  {`${poe2Allocated.size} ${t("tree.pointCount", { count: poe2Allocated.size })}`}
+                  {t("tree.pointCount", { count: poe2Allocated.size })}
                 </span>
               </div>
             </section>
@@ -1005,7 +1010,7 @@ export function BuildTabContent({
                 )}
                 <span className="detail-meta">
                   {allocatedNodes.size > 0
-                    ? `${allocatedNodes.size} ${t("tree.pointCount", { count: allocatedNodes.size })}`
+                    ? t("tree.pointCount", { count: allocatedNodes.size })
                     : t("tree.treeSpecImported")}
                   {jewelSocketMap.size > 0 && `, ${jewelSocketMap.size} jewel${jewelSocketMap.size > 1 ? "s" : ""}`}
                 </span>
@@ -1112,7 +1117,7 @@ export function BuildTabContent({
                   </select>
                 )}
               </div>
-              <SkillBoard groups={visibleGroups} />
+              <SkillBoard groups={visibleGroups} game={gameOf(build)} />
             </section>
           </div>
         );
@@ -1232,7 +1237,9 @@ export function BuildTabContent({
               <article className="stage-card is-small" key={lab.id}>
                 <div className="stage-card-header">
                   <div>
-                    <span className="eyebrow">Lab {lab.order}</span>
+                    <span className="eyebrow">
+                      {gameOf(build) === "poe2" ? t("labs.characterEyebrow", { order: lab.order }) : `Lab ${lab.order}`}
+                    </span>
                     <h3>{lab.title}</h3>
                   </div>
                   <span className="pill">{lab.levelHint}</span>

@@ -19,6 +19,9 @@ const ko: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "로컬 빌드",
+  "labs.characterEyebrow": "캐릭터 {{order}}",
+  "builds.gameFilter": "게임별 빌드 필터",
+  "builds.gameAll": "전체",
   "builds.empty": "아직 가져온 Path of Building이 없어요.",
   "builds.activeBuild": "활성 빌드",
   "builds.delete": "빌드 삭제",
@@ -176,6 +179,7 @@ const ko: Record<TranslationKey, string> = {
   "gems.linksAndGems": "링크와 젬",
   "gems.activeSkillSet": "활성 스킬 세트",
   "gems.linkCount": "{{count}}-링크",
+  "gems.supportCount": "보조 {{count}}개",
   "gems.gemCount": "젬 {{count}}개",
   "gems.primaryGem": "주요 젬",
   "gems.activeLink": "활성 링크",
@@ -339,6 +343,7 @@ const ko: Record<TranslationKey, string> = {
   "challenge.loadSeed": "시드 불러오기",
   "challenge.invalidSeed": "잘못된 시드입니다. hard:8F3K22 형식이어야 합니다.",
   "challenge.badge": "챌린지",
+  "challenge.poe1Only": "랜덤 도전은 아직 PoE1 전용이에요.",
   "challenge.copySeed": "시드 복사",
   "challenge.rule.class": "{{className}} 플레이 — 승천 {{ascendancy}}",
   "challenge.rule.skill": "주력 스킬은 {{skill}}",

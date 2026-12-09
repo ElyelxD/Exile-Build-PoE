@@ -21,6 +21,9 @@ const fr: Record<TranslationKey, string> = {
 
   // ── Builds section ──
   "builds.heading": "Builds locaux",
+  "labs.characterEyebrow": "Personnage {{order}}",
+  "builds.gameFilter": "Filtrer les builds par jeu",
+  "builds.gameAll": "Tous",
   "builds.empty": "Aucun Path of Building importé pour l'instant.",
   "builds.activeBuild": "Build actif",
   "builds.delete": "Supprimer le build",
@@ -181,6 +184,7 @@ const fr: Record<TranslationKey, string> = {
   "gems.linksAndGems": "Links et gems",
   "gems.activeSkillSet": "Skill set actif",
   "gems.linkCount": "{{count}}-link",
+  "gems.supportCount": "{{count}} supports",
   "gems.gemCount": "{{count}} gem",
   "gems.primaryGem": "Gem principal",
   "gems.activeLink": "Link actif",
@@ -354,6 +358,7 @@ const fr: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Charger la graine",
   "challenge.invalidSeed": "Graine invalide. Format attendu : hard:8F3K22.",
   "challenge.badge": "Défi",
+  "challenge.poe1Only": "Les défis aléatoires sont pour PoE1 uniquement pour l'instant.",
   "challenge.copySeed": "Copier la graine",
   "challenge.rule.class": "Jouez {{className}} — ascendance {{ascendancy}}",
   "challenge.rule.skill": "La compétence principale doit être {{skill}}",

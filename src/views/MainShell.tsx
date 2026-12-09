@@ -2,6 +2,7 @@ import { ChangeEvent, FormEvent, useEffect, useRef, useState, useCallback } from
 import { createPortal } from "react-dom";
 import { BuildTabContent } from "@/components/BuildTabContent";
 import { BUILD_TABS, BuildSourceType } from "@/domain/models";
+import { gameOf, type Game } from "@/domain/game";
 import { CHALLENGE_DIFFICULTIES, type ChallengeDifficulty } from "@/domain/challenge";
 import { DIFFICULTY_LABEL_KEYS } from "@/services/challenge/generator";
 import { normalizeSeed, parseChallengeCode } from "@/services/challenge/rng";
@@ -72,6 +73,7 @@ export function MainShell() {
   const [error, setError] = useState("");
   const [isImporting, setIsImporting] = useState(false);
   const [buildFilter, setBuildFilter] = useState("");
+  const [gameFilter, setGameFilter] = useState<Game | "all">("all");
   const [updateVersion, setUpdateVersion] = useState<string | null>(null);
   const [updateProgress, setUpdateProgress] = useState<number | null>(null);
   const [updateReady, setUpdateReady] = useState(false);
@@ -381,7 +383,7 @@ export function MainShell() {
         <section className="sb-section">
           <div className="section-heading">
             <h2>{t("challenge.heading")}</h2>
-            <span>{t("challenge.badge")}</span>
+            <span title={t("challenge.poe1Only")}>{t("challenge.badge")} · PoE1</span>
           </div>
           <div className="section-stack">
             <p className="subtle">{t("challenge.subtitle")}</p>
@@ -437,6 +439,20 @@ export function MainShell() {
             <p className="subtle">{t("builds.empty")}</p>
           ) : (
             <div className="build-list">
+              {state.builds.some((b) => gameOf(b) === "poe2") && (
+                <div className="build-game-filter" role="group" aria-label={t("builds.gameFilter")}>
+                  {(["all", "poe1", "poe2"] as const).map((option) => (
+                    <button
+                      key={option}
+                      type="button"
+                      className={`build-game-option ${gameFilter === option ? "is-active" : ""}`}
+                      onClick={() => setGameFilter(option)}
+                    >
+                      {option === "all" ? t("builds.gameAll") : option === "poe1" ? "PoE1" : "PoE2"}
+                    </button>
+                  ))}
+                </div>
+              )}
               {state.builds.length > 3 && (
                 <input
                   className="build-filter"
@@ -448,14 +464,17 @@ export function MainShell() {
               )}
               {(() => {
                 const q = buildFilter.toLowerCase().trim();
+                const byGame = gameFilter === "all"
+                  ? state.builds
+                  : state.builds.filter((b) => gameOf(b) === gameFilter);
                 const filtered = q
-                  ? state.builds.filter((b) =>
+                  ? byGame.filter((b) =>
                       b.name.toLowerCase().includes(q) ||
                       b.className.toLowerCase().includes(q) ||
                       b.ascendancy.toLowerCase().includes(q) ||
                       (b.league ?? "").toLowerCase().includes(q)
                     )
-                  : state.builds;
+                  : byGame;
                 const grouped = new Map<string, typeof state.builds>();
                 for (const entry of filtered) {
                   const key = entry.league || t("builds.unknownLeague");
@@ -480,6 +499,7 @@ export function MainShell() {
                           >
                             <strong>{entry.name}</strong>
                             <span>{entry.className} · {entry.ascendancy}</span>
+                            {gameOf(entry) === "poe2" && <span className="build-seed-chip build-game-chip">PoE2</span>}
                             {entry.sourceType === "random" && (
                               <span className="build-seed-chip">{entry.sourceValue}</span>
                             )}

@@ -16,6 +16,9 @@ const en = {
 
   // ── Builds section ──
   "builds.heading": "Local builds",
+  "labs.characterEyebrow": "Character {{order}}",
+  "builds.gameFilter": "Filter builds by game",
+  "builds.gameAll": "All",
   "builds.empty": "No Path of Building imported yet.",
   "builds.activeBuild": "Active build",
   "builds.delete": "Delete build",
@@ -173,6 +176,7 @@ const en = {
   "gems.linksAndGems": "Links and gems",
   "gems.activeSkillSet": "Active skill set",
   "gems.linkCount": "{{count}}-link",
+  "gems.supportCount": "{{count}} supports",
   "gems.gemCount": "{{count}} gem",
   "gems.primaryGem": "Primary gem",
   "gems.activeLink": "Active link",
@@ -340,6 +344,7 @@ const en = {
   "challenge.loadSeed": "Load seed",
   "challenge.invalidSeed": "Invalid seed. Expected something like hard:8F3K22.",
   "challenge.badge": "Challenge",
+  "challenge.poe1Only": "Random challenges are PoE1 only for now.",
   "challenge.copySeed": "Copy seed",
   "challenge.rule.class": "Play {{className}} — ascendancy {{ascendancy}}",
   "challenge.rule.skill": "Main skill must be {{skill}}",
