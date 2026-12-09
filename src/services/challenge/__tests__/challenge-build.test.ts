@@ -3,6 +3,11 @@ import type { Build } from "@/domain/models";
 import { decodeTreeUrl } from "@/services/tree-decoder";
 import { generateChallenge } from "../generator";
 import { createChallengeBuild, rehydrateChallengeBuild } from "../challenge-build";
+import treeRaw from "@/data/tree-default.json";
+
+const statsById = new Map(
+  (treeRaw as unknown as { nodes: Array<[number, ...unknown[]]> }).nodes.map((node) => [node[0], node[6] as string]),
+);
 
 /**
  * Business rules under test — from src/services/challenge/README.md §4:
@@ -120,30 +125,36 @@ describe("the synthetic PoB is a requirements sheet (M1)", () => {
       }
     }
 
-    // Easy bans nothing, so the utility groups are all on offer.
-    expect(spec.gemGroups.map((group) => group.kind)).toEqual([
-      "main", "aura", "guard", "movement",
-    ]);
+    // Easy always ships a movement skill, first in line for a socket; the
+    // planned groups come before the optional free-socket suggestions.
+    const kinds = spec.gemGroups.map((group) => group.kind);
+    expect(kinds.slice(0, 2)).toEqual(["main", "movement"]);
+    expect(kinds.filter((kind) => kind !== "optional")).toEqual(["main", "movement", "aura", "guard"]);
   });
 
-  it("never puts more gems in a group than the item has sockets", () => {
+  it("never puts more gems in an item than it has sockets, optional ones included", () => {
     for (const difficulty of ["easy", "medium", "hard", "extreme"] as const) {
       const spec = generateChallenge(difficulty, "T4V7XN");
       const socketsBySlot = new Map(spec.gear.map((pick) => [pick.slot, pick.sockets]));
+      const gemsBySlot = new Map<string, number>();
 
       for (const group of spec.gemGroups) {
         if (!group.slot) continue;
+        gemsBySlot.set(group.slot, (gemsBySlot.get(group.slot) ?? 0) + group.gems.length);
+      }
 
-        expect(group.gems.length, `${difficulty} ${group.slot}`).toBeLessThanOrEqual(
-          socketsBySlot.get(group.slot)!,
-        );
+      for (const [slot, count] of gemsBySlot) {
+        expect(count, `${difficulty} ${slot}`).toBeLessThanOrEqual(socketsBySlot.get(slot)!);
       }
     }
   });
 
-  it("never puts two groups in the same item", () => {
+  it("never puts two planned groups in the same item", () => {
     const spec = generateChallenge("extreme", "0Q9WMB");
-    const slots = spec.gemGroups.map((group) => group.slot).filter(Boolean);
+    const slots = spec.gemGroups
+      .filter((group) => group.kind !== "optional")
+      .map((group) => group.slot)
+      .filter(Boolean);
 
     expect(new Set(slots).size).toBe(slots.length);
   });
@@ -199,8 +210,11 @@ describe("the tree spec carries the planned path (M2)", () => {
     const build = createChallengeBuild("hard", "8F3K22");
     const decoded = decodeTreeUrl(build.pob!.treeSpecs[0].url!)!;
 
-    expect(decoded.allocatedNodes.size).toBe(spec.tree.nodes.length);
-    expect([...decoded.allocatedNodes].sort()).toEqual([...spec.tree.nodes].sort());
+    const planned = [...spec.tree.nodes, ...spec.ascendancyTree.nodes];
+
+    expect(spec.ascendancyTree.nodes.length).toBeGreaterThan(0);
+    expect(decoded.allocatedNodes.size).toBe(planned.length);
+    expect([...decoded.allocatedNodes].sort()).toEqual(planned.sort());
     expect(decoded.allocatedNodes.has(spec.keystone!.nodeId)).toBe(true);
     expect(String(decoded.classId)).toBe(spec.classId);
     expect(String(decoded.ascendancyId)).toBe(spec.ascendancyId);
@@ -217,8 +231,12 @@ describe("the tree spec carries the planned path (M2)", () => {
     for (const difficulty of ["easy", "medium", "hard", "extreme"] as const) {
       const spec = generateChallenge(difficulty, "T4V7XN");
 
+      // Reliquarian path nodes each grant one extra main-tree point.
+      const granted = spec.ascendancyTree.nodes.filter((id) => statsById.get(id) === "Grants 1 Passive Skill Point").length;
+
       expect(spec.tree.pointsUsed).toBeLessThanOrEqual(spec.tree.pointsAvailable);
-      expect(spec.tree.pointsAvailable).toBe(spec.targetLevel - 1 + 22);
+      expect(spec.tree.pointsAvailable).toBe(spec.targetLevel - 1 + 22 + granted);
+      expect(spec.ascendancyTree.pointsUsed).toBeLessThanOrEqual(spec.ascendancyTree.pointsAvailable);
     }
   });
 });

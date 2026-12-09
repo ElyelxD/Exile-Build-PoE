@@ -111,6 +111,7 @@ export type ChallengeRuleKind =
   | "unique"
   | "keystone"
   | "ban-movement"
+  | "locked-gems"
   | "ban-uniques"
   | "ban-supports"
   | "level"
@@ -157,10 +158,14 @@ export interface ChallengeSpec {
   keystone?: ChallengeKeystone;
   bannedSupports: string[];
   banMovementSkills: boolean;
+  /** Hard and up: the planned gems are the whole layout, nothing may be added. */
+  locksGemLayout: boolean;
   banOtherUniques: boolean;
   extraRules: ChallengeExtraRule[];
   /** Suggested passive allocation — real, connected, within the level's point budget. */
   tree: ChallengeTreePlan;
+  /** Suggested ascendancy allocation — within the Labyrinth points the level has earned. */
+  ascendancyTree: ChallengeTreePlan;
   /** Suggested base items per slot, excluding slots a mandated unique already fills. */
   gear: ChallengeGearPick[];
   /** Support gems that can legally link to the main skill, minus any the challenge banned. */

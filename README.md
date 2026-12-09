@@ -4,7 +4,7 @@ Open-source Windows desktop overlay for Path of Exile build progression, powered
 
 ## Quick Start
 
-1. **Download** the latest installer from [GitHub Releases](https://github.com/ElyelxD/Exile-Build-PoE/releases/latest)
+1. **Download** the latest installer from [GitHub Releases](https://github.com/IrugaDesu/Exile-Build-PoE/releases/latest)
 2. **Grab a build** from any of these sources:
    - [Path of Building](https://pathofbuilding.community/) — Copy → Share → Generate
    - [pobb.in](https://pobb.in) — Paste the share link directly
@@ -88,7 +88,7 @@ npm run dist:win
 
 If Exile Build PoE helps your mapping sessions, consider supporting development:
 
-- [**GitHub Sponsors**](https://github.com/sponsors/ElyelxD) — 100% goes to the developer
+- [**GitHub Sponsors**](https://github.com/sponsors/IrugaDesu) — 100% goes to the developer
 
 Every contribution helps keep the project alive and motivates new features.
 

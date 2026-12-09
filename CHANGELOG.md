@@ -5,6 +5,47 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.2.0] - 2026-12-09
+
+### Added
+
+- Challenges now suggest ascendancy points too. The suggested tree had always
+  left the ascendancy empty; it now spends the Labyrinth points the target level
+  has earned (two per lab, up to eight), picked around the main skill and
+  weapon like the rest of the tree. The Reliquarian's "Grants 1 Passive Skill
+  Point" nodes add their points to the main-tree plan. Saved challenges
+  regenerate from their seed, so they pick this up on the next launch.
+- Easy and medium challenges fill free sockets with optional gem ideas — standalone
+  gems such as Blood Rage, Sniper's Mark or Steelskin that suit the skill and need
+  no link.
+- Hard and extreme challenges lock the gem layout: a new rule says to use only the
+  planned gems.
+
+### Changed
+
+- The project moved to [github.com/IrugaDesu/Exile-Build-PoE](https://github.com/IrugaDesu/Exile-Build-PoE).
+  The auto-updater now looks for releases there; older installs keep reaching it
+  through GitHub's redirect.
+- Movement skills are now rolled per tier instead of banned from medium up: easy
+  always ships one, medium allows one half the time, hard one time in ten, and
+  extreme never. A challenge that may move always carries the movement gem. Saved
+  medium and hard challenges regenerate from their seed, so some of them now allow
+  a movement skill.
+- Passive tree data updated to GGG's 3.30.0 export (72 new nodes, 118 nodes
+  with changed stats).
+
+### Security
+
+- Updated `undici` (7.30.2) and `follow-redirects` (1.16.3), plus patch and minor
+  updates of the dev toolchain (vite 8.4.1, vitest 5.1.2, @vitejs/plugin-react,
+  concurrently, @types/node, @types/react).
+
+### Fixed
+
+- Opening the app again while it sat in the tray started a second copy, with its
+  own overlay window that the Ctrl+Shift+O hotkey did not control. Only one copy
+  runs now; launching it again brings the running window back.
+
 ## [1.1.1] - 2026-11-17
 
 ### Fixed
@@ -254,8 +295,8 @@ All open Dependabot alerts cleared: 23 → 0.
 - Customizable global hotkeys
 - Overlay opacity control
 
-[1.0.4]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.3...v1.0.4
-[1.0.3]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.2...v1.0.3
-[1.0.2]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/ElyelxD/Exile-Build-PoE/releases/tag/v1.0.0
+[1.0.4]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/IrugaDesu/Exile-Build-PoE/releases/tag/v1.0.0

@@ -1194,7 +1194,27 @@ function registerShortcuts(): HotkeyState {
   return hotkeyState;
 }
 
+/**
+ * One copy of the app at a time. Launching it again from a shortcut while it sat in
+ * the tray used to start a second copy with its own overlay window, whose hotkey
+ * could not register — leaving an overlay the hotkey did not control. A second
+ * launch now just brings the running copy's window back.
+ */
+const hasInstanceLock = app.requestSingleInstanceLock();
+
+if (!hasInstanceLock) {
+  app.quit();
+} else {
+  app.on("second-instance", () => {
+    restoreMainWindow();
+  });
+}
+
 app.whenReady().then(() => {
+  if (!hasInstanceLock) {
+    return;
+  }
+
   loadLocale();
   createMainWindow();
   createOverlayWindow();

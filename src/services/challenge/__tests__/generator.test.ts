@@ -121,16 +121,103 @@ describe("difficulty rubric", () => {
     }
   });
 
-  it("mandates a weapon, a unique and bans movement skills from medium up", () => {
+  it("mandates a weapon and a unique from medium up", () => {
     for (const difficulty of ["medium", "hard", "extreme"] as const) {
       for (const seed of SEEDS) {
         const spec = generateChallenge(difficulty, seed);
 
         expect(spec.weapon).toBeDefined();
         expect(spec.unique).toBeDefined();
-        expect(spec.banMovementSkills).toBe(true);
       }
     }
+  });
+
+  /**
+   * Movement skills, by tier: easy always ships one, medium is a coin flip, hard
+   * allows one in about a tenth of rolls, extreme never does. A build that may
+   * move always carries the movement gem; one that may not never does.
+   */
+  describe("movement skills", () => {
+    const ROLLS = Array.from({ length: 400 }, (_, index) => `MV${index.toString(36).toUpperCase()}`);
+    const allowedShare = (difficulty: "easy" | "medium" | "hard" | "extreme") =>
+      ROLLS.filter((seed) => !generateChallenge(difficulty, seed).banMovementSkills).length / ROLLS.length;
+
+    it("are always allowed on easy and never on extreme", () => {
+      expect(allowedShare("easy")).toBe(1);
+      expect(allowedShare("extreme")).toBe(0);
+    }, 60_000);
+
+    it("are a coin flip on medium and about one in ten on hard", () => {
+      expect(allowedShare("medium")).toBeGreaterThan(0.4);
+      expect(allowedShare("medium")).toBeLessThan(0.6);
+      expect(allowedShare("hard")).toBeGreaterThan(0.05);
+      expect(allowedShare("hard")).toBeLessThan(0.16);
+    }, 60_000);
+
+    it("ship a movement gem exactly when allowed, and say so as a rule when banned", () => {
+      for (const difficulty of ["easy", "medium", "hard", "extreme"] as const) {
+        for (const seed of SEEDS) {
+          const spec = generateChallenge(difficulty, seed);
+          const hasMovementGroup = spec.gemGroups.some((group) => group.kind === "movement");
+          const hasBanRule = spec.rules.some((rule) => rule.kind === "ban-movement");
+
+          expect(hasMovementGroup, `${difficulty}:${seed}`).toBe(!spec.banMovementSkills);
+          expect(hasBanRule, `${difficulty}:${seed}`).toBe(spec.banMovementSkills);
+        }
+      }
+    });
+
+    it("are rolled on their own channel, so the rest of a challenge does not move", () => {
+      for (const seed of SEEDS) {
+        const spec = generateChallenge("medium", seed);
+        expect(spec.skill.name).toBe(generateChallenge("easy", seed).skill.name);
+      }
+    });
+  });
+
+  /**
+   * Easy and medium leave the build open: free sockets get optional gem ideas.
+   * Hard and extreme lock the gem layout: a rule says so and nothing is suggested.
+   */
+  describe("gem layout lock", () => {
+    it("locks hard and extreme, and only them", () => {
+      for (const difficulty of ["easy", "medium", "hard", "extreme"] as const) {
+        const locked = difficulty === "hard" || difficulty === "extreme";
+
+        for (const seed of SEEDS) {
+          const spec = generateChallenge(difficulty, seed);
+
+          expect(spec.locksGemLayout).toBe(locked);
+          expect(spec.rules.some((rule) => rule.kind === "locked-gems")).toBe(locked);
+          if (locked) {
+            expect(spec.gemGroups.filter((group) => group.kind === "optional")).toEqual([]);
+          }
+        }
+      }
+    });
+
+    it("suggests optional gems for free sockets on open tiers, never a duplicate or a banned movement skill", () => {
+      let suggested = 0;
+
+      for (const difficulty of ["easy", "medium"] as const) {
+        for (const seed of SEEDS) {
+          const spec = generateChallenge(difficulty, seed);
+          const optional = spec.gemGroups.filter((group) => group.kind === "optional").flatMap((group) => group.gems);
+          const planned = spec.gemGroups.filter((group) => group.kind !== "optional").flatMap((group) => group.gems);
+          suggested += optional.length;
+
+          for (const name of optional) {
+            expect(planned).not.toContain(name);
+            if (spec.banMovementSkills) {
+              expect(["Frostblink", "Flame Dash", "Leap Slam", "Whirling Blades"]).not.toContain(name);
+            }
+          }
+          expect(new Set(optional).size).toBe(optional.length);
+        }
+      }
+
+      expect(suggested).toBeGreaterThan(0);
+    });
   });
 
   it("mandates a keystone and bans two supports and other uniques from hard up", () => {

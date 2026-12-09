@@ -38,6 +38,7 @@ const GEM_GROUP_LABEL_KEYS: Record<GemGroupKind, TranslationKey> = {
   guard: "challenge.group.guard",
   movement: "challenge.group.movement",
   curse: "challenge.group.curse",
+  optional: "challenge.group.optional",
 };
 
 /** Which checklist bucket each rule belongs to — drives the overlay's objective icons. */
@@ -49,6 +50,7 @@ const RULE_CHECKLIST_TYPE: Record<ChallengeRuleKind, ChecklistType> = {
   unique: "gear",
   keystone: "note",
   "ban-movement": "gem",
+  "locked-gems": "gem",
   "ban-uniques": "gear",
   "ban-supports": "gem",
   extra: "note",
@@ -86,6 +88,19 @@ function createGems(stageId: string, spec: ChallengeSpec): GemSetup[] {
 
   for (const group of spec.gemGroups) {
     if (group.kind === "main") {
+      continue;
+    }
+
+    if (group.kind === "optional") {
+      setups.push({
+        id: `${stageId}-gem-optional-${group.slot ?? "any"}`.replace(/\s+/g, "-").toLowerCase(),
+        stageId,
+        category: "utility",
+        mainGem: t("challenge.group.optional"),
+        supportGems: [],
+        optionalGems: group.gems,
+        notes: t("challenge.gemOptionalNotes", { slot: group.slot ?? "" }),
+      });
       continue;
     }
 
@@ -184,6 +199,20 @@ function createStage(buildId: string, spec: ChallengeSpec): BuildStage {
           highlights: spec.tree.highlights.slice(0, 8).join(", "),
         }),
       },
+      ...(spec.ascendancyTree.nodes.length > 0
+        ? [
+            {
+              id: `${stageId}-passive-ascendancy`,
+              targetName: spec.ascendancy,
+              pointsRequired: spec.ascendancyTree.pointsUsed,
+              instructions: t("challenge.ascendancyPlanNote", {
+                points: spec.ascendancyTree.pointsUsed,
+                available: spec.ascendancyTree.pointsAvailable,
+                highlights: spec.ascendancyTree.highlights.join(", "),
+              }),
+            },
+          ]
+        : []),
     ],
     gems: createGems(stageId, spec),
     gear: createGear(stageId, spec),
@@ -194,7 +223,13 @@ function createStage(buildId: string, spec: ChallengeSpec): BuildStage {
 
 function createLabs(buildId: string, spec: ChallengeSpec): LabStep[] {
   const cards: Array<[string, string, string]> = [
-    [t("challenge.card.ascendancy"), spec.ascendancy, t("challenge.card.ascendancyNote")],
+    [
+      t("challenge.card.ascendancy"),
+      spec.ascendancy,
+      spec.ascendancyTree.highlights.length > 0
+        ? t("challenge.card.ascendancyPlanNote", { highlights: spec.ascendancyTree.highlights.join(", ") })
+        : t("challenge.card.ascendancyNote"),
+    ],
     [t("challenge.card.mainSkill"), spec.skill.name, t("challenge.card.mainSkillNote")],
     [t("challenge.card.seed"), spec.code, t("challenge.card.seedNote")],
   ];
@@ -244,6 +279,7 @@ function createRequirementsSheet(spec: ChallengeSpec): PobData {
   const setId = `${spec.code}-set`;
   const requiredTitle = t("challenge.requiredSetup");
   const suggestedTitle = t("challenge.suggestedSetup");
+  const optionalTitle = t("challenge.optionalSetup");
 
   const toGem = (name: string, isSupport: boolean): PobGem => ({
     id: `${spec.code}-gem-${name.replace(/\s+/g, "-").toLowerCase()}`,
@@ -258,10 +294,11 @@ function createRequirementsSheet(spec: ChallengeSpec): PobData {
   });
 
   const skillGroups: PobSkillGroup[] = spec.gemGroups.map((group) => ({
-    id: `${spec.code}-group-${group.kind}`,
+    // Optional groups come one per item, so the slot keeps their ids apart.
+    id: `${spec.code}-group-${group.kind}${group.kind === "optional" ? `-${(group.slot ?? "any").replace(/\s+/g, "-").toLowerCase()}` : ""}`,
     setId,
     // Only the main skill is a rule; every other group is a starting point.
-    setTitle: group.kind === "main" ? requiredTitle : suggestedTitle,
+    setTitle: group.kind === "main" ? requiredTitle : group.kind === "optional" ? optionalTitle : suggestedTitle,
     label: group.kind === "main" ? spec.skill.name : t(GEM_GROUP_LABEL_KEYS[group.kind]),
     slot: group.slot,
     enabled: true,
@@ -319,7 +356,7 @@ function createRequirementsSheet(spec: ChallengeSpec): PobData {
         url: encodeTreeUrl({
           classId: Number(spec.classId),
           ascendancyId: Number(spec.ascendancyId),
-          nodes: spec.tree.nodes,
+          nodes: [...spec.tree.nodes, ...spec.ascendancyTree.nodes],
         }),
         isActive: true,
       },

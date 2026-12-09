@@ -351,7 +351,7 @@ function firstMatch(
   return undefined;
 }
 
-export type GemGroupKind = "main" | "aura" | "guard" | "movement" | "curse";
+export type GemGroupKind = "main" | "aura" | "guard" | "movement" | "curse" | "optional";
 
 export interface PlannedGemGroup {
   kind: GemGroupKind;
@@ -373,6 +373,11 @@ export interface GemGroupRequest {
   gearSlots: ReadonlyArray<{ slot: string; sockets: number }>;
   bansMovementSkills: boolean;
   bansAuras: boolean;
+  /**
+   * Fill each item's free sockets with an "optional" group of gems that would
+   * help. Off on tiers whose gem layout is locked.
+   */
+  suggestsOptionalGems?: boolean;
 }
 
 /** Slots get filled in the order a player would actually think about them. */
@@ -397,6 +402,7 @@ export function planGemGroups({
   gearSlots,
   bansMovementSkills,
   bansAuras,
+  suggestsOptionalGems = false,
 }: GemGroupRequest): PlannedGemGroup[] {
   const socketed = gearSlots.filter((entry) => entry.sockets >= 2);
   const mainHome = socketed.find((entry) => entry.sockets >= MAIN_LINK_SOCKETS);
@@ -406,6 +412,22 @@ export function planGemGroups({
   ];
 
   const templates: PlannedGemGroup[] = [];
+
+  // First in line for a socket: when a tier allows a movement skill, the build
+  // always ships one.
+  if (!bansMovementSkills) {
+    const movement = planMovementGem(weapon);
+
+    if (movement) {
+      const movementGems = [movement];
+      // Faster Casting only does anything for the spell-based travel skills.
+      if (movement === DEFAULT_MOVEMENT) {
+        movementGems.push(withSupportSuffix("Faster Casting"));
+      }
+      templates.push({ kind: "movement", gems: movementGems });
+    }
+  }
+
 
   if (!bansAuras) {
     const aura = planAuraGem(defences);
@@ -419,19 +441,6 @@ export function planGemGroups({
 
   // A guard skill on a trigger is standard practice and costs no rule.
   templates.push({ kind: "guard", gems: ["Molten Shell", withSupportSuffix("Cast when Damage Taken")] });
-
-  if (!bansMovementSkills) {
-    const movement = planMovementGem(weapon);
-
-    if (movement) {
-      const movementGems = [movement];
-      // Faster Casting only does anything for the spell-based travel skills.
-      if (movement === DEFAULT_MOVEMENT) {
-        movementGems.push(withSupportSuffix("Faster Casting"));
-      }
-      templates.push({ kind: "movement", gems: movementGems });
-    }
-  }
 
   const curse = firstMatch(CURSE_BY_TAG, tags);
   if (curse) {
@@ -453,5 +462,72 @@ export function planGemGroups({
     groups.push({ ...template, slot: home.slot, gems: template.gems.slice(0, home.sockets) });
   }
 
+  if (suggestsOptionalGems) {
+    groups.push(...planOptionalGroups(groups, socketed, tags, bansMovementSkills, bansAuras));
+  }
+
   return groups;
+}
+
+/**
+ * Standalone gems worth a free socket, most relevant first. None needs a link to
+ * work, so any free socket can hold one; auras are left out because the aura
+ * group already spends the reservation.
+ */
+const OPTIONAL_BY_TAG: Array<[tag: ChallengeSkillTag | "any", gem: string]> = [
+  ["melee", "Ancestral Cry"],
+  ["attack", "Blood Rage"],
+  ["projectile", "Sniper's Mark"],
+  ["attack", "War Banner"],
+  ["spell", "Sigil of Power"],
+  ["minion", "Desecrate"],
+  ["any", "Steelskin"],
+  ["any", "Enduring Cry"],
+  ["any", "Arctic Armour"],
+  ["any", "Frostblink"],
+];
+
+function isMovementGem(name: string): boolean {
+  const types = gems.actives[name]?.types ?? [];
+  return types.includes("Movement") || types.includes("Travel");
+}
+
+function isAuraGem(name: string): boolean {
+  return (gems.actives[name]?.types ?? []).includes("Aura");
+}
+
+function planOptionalGroups(
+  groups: readonly PlannedGemGroup[],
+  socketed: ReadonlyArray<{ slot: string; sockets: number }>,
+  tags: readonly ChallengeSkillTag[],
+  bansMovementSkills: boolean,
+  bansAuras: boolean,
+): PlannedGemGroup[] {
+  const used = new Set(groups.flatMap((group) => group.gems));
+  const pool = OPTIONAL_BY_TAG.filter(([tag, name]) => {
+    if (!gems.actives[name] || used.has(name)) return false;
+    if (tag !== "any" && !tags.includes(tag)) return false;
+    if (bansMovementSkills && isMovementGem(name)) return false;
+    if (bansAuras && isAuraGem(name)) return false;
+    return true;
+  }).map(([, name]) => name);
+
+  const optional: PlannedGemGroup[] = [];
+
+  for (const item of [...socketed].sort((a, b) => slotRank(a.slot) - slotRank(b.slot))) {
+    const taken = groups
+      .filter((group) => group.slot === item.slot)
+      .reduce((total, group) => total + group.gems.length, 0);
+    const free = item.sockets - taken;
+    if (free <= 0 || pool.length === 0) continue;
+
+    optional.push({ kind: "optional", slot: item.slot, gems: pool.splice(0, free) });
+  }
+
+  return optional;
+}
+
+function slotRank(slot: string): number {
+  const rank = SLOT_FILL_ORDER.indexOf(slot);
+  return rank === -1 ? 99 : rank;
 }

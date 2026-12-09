@@ -13,7 +13,7 @@ Only the latest release receives security updates. Please ensure you are running
 
 **Do not open a public issue for security vulnerabilities.**
 
-Instead, please report vulnerabilities through [GitHub Security Advisories](https://github.com/ElyelxD/Exile-Build-PoE/security/advisories/new).
+Instead, please report vulnerabilities through [GitHub Security Advisories](https://github.com/IrugaDesu/Exile-Build-PoE/security/advisories/new).
 
 ### What to include
 

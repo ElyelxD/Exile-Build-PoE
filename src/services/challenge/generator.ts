@@ -27,7 +27,7 @@ import {
   planLinks,
   withSupportSuffix,
 } from "@/services/challenge/gem-planner";
-import { planTree } from "@/services/challenge/tree-planner";
+import { planAscendancy, planTree } from "@/services/challenge/tree-planner";
 import { createRoller, formatChallengeCode, type Roller } from "@/services/challenge/rng";
 import { t } from "@/i18n";
 import type { TranslationKey } from "@/i18n/locales/en";
@@ -52,7 +52,16 @@ interface DifficultyConfig {
   targetLevel: number;
   mandatesWeapon: boolean;
   mandatesUnique: boolean;
-  bansMovementSkills: boolean;
+  /**
+   * Chance the build may use a movement skill, rolled on its own channel: 1 always
+   * ships one, 0 always bans them.
+   */
+  movementSkillChance: number;
+  /**
+   * The gem layout is the build: no gems beyond the planned ones. Easier tiers
+   * leave free sockets open and suggest what could go there instead.
+   */
+  locksGemLayout: boolean;
   mandatesKeystone: boolean;
   bansOtherUniques: boolean;
   bannedSupportCount: number;
@@ -65,7 +74,8 @@ export const DIFFICULTY_CONFIG: Record<ChallengeDifficulty, DifficultyConfig> = 
     targetLevel: 70,
     mandatesWeapon: false,
     mandatesUnique: false,
-    bansMovementSkills: false,
+    movementSkillChance: 1,
+    locksGemLayout: false,
     mandatesKeystone: false,
     bansOtherUniques: false,
     bannedSupportCount: 0,
@@ -75,7 +85,8 @@ export const DIFFICULTY_CONFIG: Record<ChallengeDifficulty, DifficultyConfig> = 
     targetLevel: 80,
     mandatesWeapon: true,
     mandatesUnique: true,
-    bansMovementSkills: true,
+    movementSkillChance: 0.5,
+    locksGemLayout: false,
     mandatesKeystone: false,
     bansOtherUniques: false,
     bannedSupportCount: 0,
@@ -85,7 +96,8 @@ export const DIFFICULTY_CONFIG: Record<ChallengeDifficulty, DifficultyConfig> = 
     targetLevel: 90,
     mandatesWeapon: true,
     mandatesUnique: true,
-    bansMovementSkills: true,
+    movementSkillChance: 0.1,
+    locksGemLayout: true,
     mandatesKeystone: true,
     bansOtherUniques: true,
     bannedSupportCount: 2,
@@ -95,7 +107,8 @@ export const DIFFICULTY_CONFIG: Record<ChallengeDifficulty, DifficultyConfig> = 
     targetLevel: 95,
     mandatesWeapon: true,
     mandatesUnique: true,
-    bansMovementSkills: true,
+    movementSkillChance: 0,
+    locksGemLayout: true,
     mandatesKeystone: true,
     bansOtherUniques: true,
     bannedSupportCount: 2,
@@ -251,6 +264,10 @@ function buildRules(spec: Omit<ChallengeSpec, "rules">): ChallengeRule[] {
     rules.push({ kind: "ban-movement", text: t("challenge.rule.banMovement") });
   }
 
+  if (spec.locksGemLayout) {
+    rules.push({ kind: "locked-gems", text: t("challenge.rule.lockedGems") });
+  }
+
   if (spec.banOtherUniques) {
     rules.push({
       kind: "ban-uniques",
@@ -280,11 +297,20 @@ function buildRules(spec: Omit<ChallengeSpec, "rules">): ChallengeRule[] {
   return rules;
 }
 
+/** Rule C8 — whether this build may use a movement skill, on its own channel. */
+function rollsMovementSkill(seed: string, chance: number): boolean {
+  if (chance >= 1) return true;
+  if (chance <= 0) return false;
+
+  return createRoller(seed, "movement").next() < chance;
+}
+
 export function generateChallenge(difficulty: ChallengeDifficulty, seed: string): ChallengeSpec {
   const config = DIFFICULTY_CONFIG[difficulty];
   const classId = createRoller(seed, "class").pick(CLASS_IDS);
   const ascendancyId = createRoller(seed, "ascendancy").pick(ascendancyIdsForClass(classId));
   const skill = toSkill(createRoller(seed, "skill").pick(pool.skills));
+  const bansMovementSkills = !rollsMovementSkill(seed, config.movementSkillChance);
 
   const weapon = config.mandatesWeapon ? pickWeapon(createRoller(seed, "weapon"), skill) : undefined;
   const unique = config.mandatesUnique ? pickUnique(createRoller(seed, "unique"), weapon) : undefined;
@@ -303,13 +329,25 @@ export function generateChallenge(difficulty: ChallengeDifficulty, seed: string)
 
   // The suggested build: a real tree path and real base items. These are
   // suggestions layered on top of the rules, never extra constraints.
+  const ascendancy = ASCENDANCY_BY_CLASS_ID[classId][ascendancyId];
+  // Without a mandated weapon the plan must suit every family the skill allows.
+  const plannedWeapons = weapon ? [weapon] : skill.weapons;
+
+  // Planned first: some ascendancy nodes grant main-tree points.
+  const { grantedPassivePoints, ...ascendancyTree } = planAscendancy({
+    ascendancy,
+    tags: skill.tags,
+    weapons: plannedWeapons,
+    level: config.targetLevel,
+  });
+
   const tree = planTree({
     classId,
     tags: skill.tags,
-    // Without a mandated weapon the plan must suit every family the skill allows.
-    weapons: weapon ? [weapon] : skill.weapons,
+    weapons: plannedWeapons,
     level: config.targetLevel,
     requiredNodeId: keystone?.nodeId,
+    bonusPoints: grantedPassivePoints,
   });
 
   const links = planLinks(skill.name, skill.tags, bannedSupports).map(withSupportSuffix);
@@ -339,7 +377,8 @@ export function generateChallenge(difficulty: ChallengeDifficulty, seed: string)
     weapon,
     defences: preferredDefences(classId),
     gearSlots: gear.map((pick) => ({ slot: pick.slot, sockets: pick.sockets })),
-    bansMovementSkills: config.bansMovementSkills,
+    bansMovementSkills,
+    suggestsOptionalGems: !config.locksGemLayout,
     bansAuras: extraRules.some((rule) => rule.id === "noAuras"),
   });
 
@@ -350,17 +389,19 @@ export function generateChallenge(difficulty: ChallengeDifficulty, seed: string)
     classId,
     className: CLASS_ID_TO_NAME[classId],
     ascendancyId,
-    ascendancy: ASCENDANCY_BY_CLASS_ID[classId][ascendancyId],
+    ascendancy,
     skill,
     targetLevel: config.targetLevel,
     weapon,
     unique,
     keystone,
     bannedSupports,
-    banMovementSkills: config.bansMovementSkills,
+    banMovementSkills: bansMovementSkills,
+    locksGemLayout: config.locksGemLayout,
     banOtherUniques: config.bansOtherUniques,
     extraRules,
     tree,
+    ascendancyTree,
     gear,
     links,
     gemGroups,
