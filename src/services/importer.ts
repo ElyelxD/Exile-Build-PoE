@@ -19,6 +19,7 @@ import {
   UserProgress,
 } from "@/domain/models";
 import { ASCENDANCY_BY_CLASS_ID, CLASS_ID_TO_NAME } from "@/domain/poe-classes";
+import { detectGameFromRoot, gameOf, type Game } from "@/domain/game";
 import { createChallengeBuild, rehydrateChallengeBuild } from "@/services/challenge/challenge-build";
 import { parseChallengeCode } from "@/services/challenge/rng";
 import { resolveGemColor } from "@/services/gem-colors";
@@ -101,7 +102,13 @@ function formatIdentifier(rawValue: string) {
     .trim();
 }
 
-function buildGemName(skillId: string, nameSpec: string) {
+function buildGemName(skillId: string, nameSpec: string, game: Game = "poe1") {
+  // PoB2's skillId is an internal id ("VolcanoPlayer", "MultishotPlayerTwo") while
+  // nameSpec is the name the game shows ("Volcano", "Multishot II").
+  if (game === "poe2") {
+    return nameSpec || formatIdentifier(skillId.replace(/Player(Two|Three)?$/, "")) || t("importer.importedGem");
+  }
+
   const baseName = skillId ? formatIdentifier(skillId) : "";
 
   if (nameSpec && baseName) {
@@ -427,6 +434,11 @@ function inferClassName(buildElement: Element | null, activeTreeSpec: Element | 
 function inferAscendancy(buildElement: Element | null, activeTreeSpec: Element | null, className: string) {
   const explicit = attribute(buildElement, "ascendClassName");
 
+  // PoB writes "None" before the character has ascended (common in leveling builds).
+  if (explicit === "None") {
+    return t("importer.noAscendancy");
+  }
+
   if (explicit) {
     return explicit;
   }
@@ -547,7 +559,7 @@ async function resolvePobXml(sourceType: PobSourceType, sourceValue: string) {
   return getDesktopBridge().resolvePobSource(sourceType, sourceValue);
 }
 
-function parsePobData(xml: string): {
+export function parsePobData(xml: string): {
   name: string;
   className: string;
   ascendancy: string;
@@ -556,6 +568,7 @@ function parsePobData(xml: string): {
 } {
   const document = parseXmlDocument(xml);
   const root = document.documentElement;
+  const game = detectGameFromRoot(root?.tagName);
   const buildElement = firstElement(document, "Build");
   const treeElement = firstElement(document, "Tree");
   const skillsElement = firstElement(document, "Skills");
@@ -612,10 +625,16 @@ function parsePobData(xml: string): {
       meCount++;
     }
 
+    const nodeIds = (attribute(spec, "nodes") || "")
+      .split(",")
+      .map((value) => Number(value.trim()))
+      .filter((value) => Number.isInteger(value) && value > 0);
+
     return {
       id,
       title,
       levelHint: extractLevelHint(title),
+      nodeIds: nodeIds.length > 0 ? nodeIds : undefined,
       treeVersion: attribute(spec, "treeVersion") || undefined,
       url,
       sockets: sockets.length > 0 ? sockets : undefined,
@@ -637,7 +656,7 @@ function parsePobData(xml: string): {
       const gems: PobGem[] = childElements(skill, "Gem").map((gem, gemIndex) => {
         const skillId = attribute(gem, "skillId") || "";
         const nameSpec = attribute(gem, "nameSpec") || "";
-        const name = buildGemName(skillId, nameSpec);
+        const name = buildGemName(skillId, nameSpec, game);
         const lowerName = name.toLowerCase();
         const lowerSkillId = skillId.toLowerCase();
 
@@ -766,11 +785,15 @@ function parsePobData(xml: string): {
   const notes = sanitizePobNotes(notesElement?.textContent ?? "");
 
   // Resolve icon URLs from poe-icons.json
-  const allGems = skillGroups.flatMap((g) => g.gems);
-  resolveGemIcons(allGems);
-  resolveItemIcons(items);
+  // The icon tables are PoE1's: a PoE2 gem or base that happens to share a name
+  // would get the PoE1 art, so PoE2 builds go without until they have their own.
+  if (game === "poe1") {
+    resolveGemIcons(skillGroups.flatMap((g) => g.gems));
+    resolveItemIcons(items);
+  }
 
   const pob: PobData = {
+    game,
     version: attribute(root, "version") || undefined,
     level: attributeNumber(buildElement, "level") ?? 1,
     bandit: attribute(buildElement, "bandit") || undefined,
@@ -940,6 +963,7 @@ function createCharacterCards(buildId: string, ascendancy: string, pob: PobData)
 }
 
 export const TREE_VERSION_TO_LEAGUE: Record<string, string> = {
+  "3_30": "3.30",
   "3_29": "3.29 Allflame",
   "3_28": "3.28 Mirage",
   "3_27": "3.27 Early Access",
@@ -952,7 +976,26 @@ export const TREE_VERSION_TO_LEAGUE: Record<string, string> = {
   "3_20": "3.20 Sanctum",
 };
 
+/** PoE2 tree versions; kept apart because "0_5" means nothing in PoE1. */
+export const POE2_TREE_VERSION_TO_LEAGUE: Record<string, string> = {
+  "0_1": "PoE2 0.1",
+  "0_2": "PoE2 0.2",
+  "0_3": "PoE2 0.3",
+  "0_4": "PoE2 0.4",
+  "0_5": "PoE2 0.5",
+};
+
+export function treeVersionLabel(version: string, game: Game = "poe1"): string {
+  const table = game === "poe2" ? POE2_TREE_VERSION_TO_LEAGUE : TREE_VERSION_TO_LEAGUE;
+  return table[version] ?? (game === "poe2" ? `PoE2 ${version.replace(/_/g, ".")}` : version.replace(/_/g, "."));
+}
+
 function detectLeague(pob: PobData): string | undefined {
+  if (pob.game === "poe2") {
+    const activeSpec = pob.treeSpecs.find((s) => s.isActive) ?? pob.treeSpecs[0];
+    return activeSpec?.treeVersion ? treeVersionLabel(activeSpec.treeVersion, "poe2") : "PoE2";
+  }
+
   const activeSpec = pob.treeSpecs.find((s) => s.isActive) ?? pob.treeSpecs[0];
   const version = activeSpec?.treeVersion;
   if (version && TREE_VERSION_TO_LEAGUE[version]) {
@@ -989,6 +1032,7 @@ export async function createImportedBuild(sourceType: BuildSourceType, sourceVal
     name,
     className,
     ascendancy,
+    game: pob.game,
     league: detectLeague(pob),
     sourceType,
     sourceValue,
@@ -1015,12 +1059,14 @@ export function rehydrateImportedBuild(build: Build): Build {
   }
 
   // Re-resolve icon URLs for existing builds (covers builds imported before icon support)
-  const allGems = build.pob.skillGroups.flatMap((g) => g.gems);
-  resolveGemIcons(allGems);
-  resolveItemIcons(build.pob.items);
+  if (gameOf(build) === "poe1") {
+    resolveGemIcons(build.pob.skillGroups.flatMap((g) => g.gems));
+    resolveItemIcons(build.pob.items);
+  }
 
   return {
     ...build,
+    game: build.game ?? build.pob.game,
     league: build.league || detectLeague(build.pob),
     notes: sanitizePobNotes(build.pob.notes || build.notes),
     summary: createSummary(build.pob),

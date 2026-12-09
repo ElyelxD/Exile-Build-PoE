@@ -218,6 +218,7 @@ const es: Record<TranslationKey, string> = {
   "importer.invalidXml": "El XML de Path of Building no es válido.",
   "importer.unknownClass": "Clase desconocida",
   "importer.unknownAscendancy": "Ascendancy desconocida",
+  "importer.noAscendancy": "Sin ascendencia aún",
   "importer.importedGem": "Gem importada",
   "importer.group": "Grupo {{index}}",
   "importer.chooseBandit": "Elegir bandit: {{name}}",

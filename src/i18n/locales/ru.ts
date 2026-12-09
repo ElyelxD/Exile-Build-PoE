@@ -218,6 +218,7 @@ const ru: Record<TranslationKey, string> = {
   "importer.invalidXml": "XML Path of Building невалиден.",
   "importer.unknownClass": "Неизвестный класс",
   "importer.unknownAscendancy": "Неизвестный подкласс",
+  "importer.noAscendancy": "Подкласс ещё не выбран",
   "importer.importedGem": "Импортированный гем",
   "importer.group": "Группа {{index}}",
   "importer.chooseBandit": "Выбери бандита: {{name}}",

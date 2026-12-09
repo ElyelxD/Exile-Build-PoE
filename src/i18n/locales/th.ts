@@ -220,6 +220,7 @@ const th: Record<TranslationKey, string> = {
   "importer.invalidXml": "XML ของ Path of Building ไม่ถูกต้อง",
   "importer.unknownClass": "คลาสที่ไม่รู้จัก",
   "importer.unknownAscendancy": "Ascendancy ที่ไม่รู้จัก",
+  "importer.noAscendancy": "ยังไม่มี Ascendancy",
   "importer.importedGem": "เจมที่นำเข้า",
   "importer.group": "กลุ่ม {{index}}",
   "importer.chooseBandit": "เลือกแบนดิท: {{name}}",

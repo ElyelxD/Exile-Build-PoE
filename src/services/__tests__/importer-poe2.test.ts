@@ -1,0 +1,85 @@
+import { readFileSync } from "fs";
+import { resolve } from "path";
+import { DOMParser } from "@xmldom/xmldom";
+import { beforeAll, describe, expect, it } from "vitest";
+import { parsePobData, treeVersionLabel } from "../importer";
+
+/**
+ * Business rules under test — PoE2 import:
+ *
+ *   - Path of Building for PoE2 exports `<PathOfBuilding2>`; that root, not the
+ *     class name (both games have a Witch), marks the build as PoE2.
+ *   - The allocated passives come from the Spec's `nodes` attribute, because the
+ *     PoE2 tree URL is not encoded the way PoE1's is.
+ *   - A character that has not ascended yet is written as "None" by PoB and must not
+ *     be shown as an ascendancy called "None".
+ *   - PoE1's icon tables never decorate a PoE2 build.
+ *
+ * Fixture: a public PoE2 leveling build (Witch, minions) exported from PoB2.
+ */
+
+const FIXTURE = resolve(__dirname, "fixtures/poe2-witch-minions.xml");
+
+beforeAll(() => {
+  // The importer runs in the renderer, where the browser provides these.
+  class NodeConstants {
+    static readonly ELEMENT_NODE = 1;
+  }
+  Object.assign(globalThis, { DOMParser, Node: NodeConstants });
+});
+
+describe("PoE2 import", () => {
+  it("marks a PathOfBuilding2 export as a PoE2 build", () => {
+    const { pob, className } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+
+    expect(pob.game).toBe("poe2");
+    expect(className).toBe("Witch");
+    expect(pob.level).toBe(38);
+  });
+
+  it("reads the allocated passives from the Spec's node list", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+    const spec = pob.treeSpecs[0];
+
+    expect(spec.treeVersion).toBe("0_5");
+    expect(spec.nodeIds).toHaveLength(50);
+    expect(spec.nodeIds).toContain(95);
+    expect(spec.nodeIds).toContain(64653);
+  });
+
+  it("does not call an unascended character's ascendancy 'None'", () => {
+    const { ascendancy } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+
+    expect(ascendancy).not.toBe("None");
+  });
+
+  it("keeps the skills with the supports socketed in them", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+    const volcano = pob.skillGroups.find((group) => group.gems.some((gem) => gem.name === "Volcano"));
+
+    expect(volcano).toBeDefined();
+    expect(volcano!.gems.map((gem) => gem.name)).toEqual(["Volcano", "Rapid Casting I"]);
+  });
+
+  it("names gems the way the game does, not by PoB2's internal skill id", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+    const names = pob.skillGroups.flatMap((group) => group.gems.map((gem) => gem.name));
+
+    expect(names).toContain("Multishot II");
+    expect(names.some((name) => /Player\b/.test(name))).toBe(false);
+  });
+
+  it("leaves PoE2 items and gems without PoE1 icons", () => {
+    const { pob } = parsePobData(readFileSync(FIXTURE, "utf-8"));
+
+    expect(pob.items.length).toBeGreaterThan(5);
+    expect(pob.items.every((item) => !item.iconUrl)).toBe(true);
+    expect(pob.skillGroups.flatMap((group) => group.gems).every((gem) => !gem.iconUrl)).toBe(true);
+  });
+
+  it("labels PoE2 tree versions apart from PoE1's", () => {
+    expect(treeVersionLabel("0_5", "poe2")).toBe("PoE2 0.5");
+    expect(treeVersionLabel("0_6", "poe2")).toBe("PoE2 0.6");
+    expect(treeVersionLabel("3_28", "poe1")).toBe("3.28 Mirage");
+  });
+});

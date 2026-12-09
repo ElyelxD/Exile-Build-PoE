@@ -21,7 +21,8 @@ import {
   getActivePobSkillGroups,
   getActivePobTreeSpec,
 } from "@/services/pob-selectors";
-import { TREE_VERSION_TO_LEAGUE } from "@/services/importer";
+import { treeVersionLabel } from "@/services/importer";
+import { gameOf } from "@/domain/game";
 import { useI18n } from "@/i18n";
 import { PassiveTreeCanvas, JewelSocketInfo } from "@/components/PassiveTreeCanvas";
 import { decodeTreeUrl } from "@/services/tree-decoder";
@@ -952,7 +953,7 @@ export function BuildTabContent({
               <div className="tree-meta-row">
                 {activeTreeSpec?.treeVersion && (
                   <span className="tree-version-badge">
-                    {TREE_VERSION_TO_LEAGUE[activeTreeSpec.treeVersion] ?? activeTreeSpec.treeVersion.replace(/_/g, ".")}
+                    {treeVersionLabel(activeTreeSpec.treeVersion, gameOf(build))}
                   </span>
                 )}
                 <span className="detail-meta">
@@ -1032,7 +1033,7 @@ export function BuildTabContent({
 
         const gemsTreeVersion = activeTreeSpec?.treeVersion;
         const gemsLeagueName = gemsTreeVersion
-          ? TREE_VERSION_TO_LEAGUE[gemsTreeVersion] ?? gemsTreeVersion.replace(/_/g, ".")
+          ? treeVersionLabel(gemsTreeVersion, gameOf(build))
           : null;
 
         return (
@@ -1108,7 +1109,7 @@ export function BuildTabContent({
       if (pob) {
         const gearTreeVersion = activeTreeSpec?.treeVersion;
         const gearLeagueName = gearTreeVersion
-          ? TREE_VERSION_TO_LEAGUE[gearTreeVersion] ?? gearTreeVersion.replace(/_/g, ".")
+          ? treeVersionLabel(gearTreeVersion, gameOf(build))
           : null;
 
         return (

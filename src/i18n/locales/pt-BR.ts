@@ -222,6 +222,7 @@ const ptBR: Record<TranslationKey, string> = {
   "importer.invalidXml": "O XML do Path of Building está inválido.",
   "importer.unknownClass": "Classe desconhecida",
   "importer.unknownAscendancy": "Ascendancy desconhecida",
+  "importer.noAscendancy": "Sem ascendência ainda",
   "importer.importedGem": "Gem importada",
   "importer.group": "Grupo {{index}}",
   "importer.chooseBandit": "Escolher bandit: {{name}}",

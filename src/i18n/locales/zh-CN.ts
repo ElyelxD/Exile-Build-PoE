@@ -218,6 +218,7 @@ const zhCN: Record<TranslationKey, string> = {
   "importer.invalidXml": "Path of Building XML 无效。",
   "importer.unknownClass": "未知职业",
   "importer.unknownAscendancy": "未知升华",
+  "importer.noAscendancy": "尚未升华",
   "importer.importedGem": "已导入宝石",
   "importer.group": "组 {{index}}",
   "importer.chooseBandit": "选择强盗: {{name}}",

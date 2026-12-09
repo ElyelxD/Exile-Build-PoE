@@ -1,3 +1,5 @@
+import type { Game } from "@/domain/game";
+
 export const BUILD_TABS = ["overview", "tree", "gems", "gear", "labs", "notes"] as const;
 
 export type BuildTab = (typeof BUILD_TABS)[number];
@@ -80,6 +82,11 @@ export interface PobTreeSpec {
   sockets?: PobTreeSocket[];
   /** Mastery selections: nodeId → effectId (plain object for JSON persistence) */
   masteryEffects?: Record<string, number>;
+  /**
+   * Allocated node ids from the Spec's `nodes` attribute. PoE2 builds are drawn
+   * from this list: their tree URL uses a different encoding than PoE1's.
+   */
+  nodeIds?: number[];
   isActive: boolean;
 }
 
@@ -162,6 +169,8 @@ export interface PobData {
   itemSets: PobItemSet[];
   items: PobItem[];
   notes: string;
+  /** Absent on builds imported before PoE2 support: those are PoE1. */
+  game?: Game;
 }
 
 export interface BuildStage {
@@ -186,6 +195,8 @@ export interface Build {
   className: string;
   ascendancy: string;
   league?: string;
+  /** Absent on builds saved before PoE2 support: those are PoE1. */
+  game?: Game;
   sourceType: BuildSourceType;
   sourceValue: string;
   importedAt: string;

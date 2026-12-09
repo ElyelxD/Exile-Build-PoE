@@ -217,6 +217,7 @@ const en = {
   "importer.invalidXml": "The Path of Building XML is invalid.",
   "importer.unknownClass": "Unknown class",
   "importer.unknownAscendancy": "Unknown ascendancy",
+  "importer.noAscendancy": "No ascendancy yet",
   "importer.importedGem": "Imported gem",
   "importer.group": "Group {{index}}",
   "importer.chooseBandit": "Choose bandit: {{name}}",

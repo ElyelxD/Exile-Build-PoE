@@ -220,6 +220,7 @@ const ko: Record<TranslationKey, string> = {
   "importer.invalidXml": "Path of Building XML이 유효하지 않아요.",
   "importer.unknownClass": "알 수 없는 클래스",
   "importer.unknownAscendancy": "알 수 없는 전직",
+  "importer.noAscendancy": "아직 전직 없음",
   "importer.importedGem": "가져온 젬",
   "importer.group": "그룹 {{index}}",
   "importer.chooseBandit": "밴딧 선택: {{name}}",

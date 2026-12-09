@@ -223,6 +223,7 @@ const ja: Record<TranslationKey, string> = {
   "importer.invalidXml": "Path of BuildingのXMLが無効です。",
   "importer.unknownClass": "不明なクラス",
   "importer.unknownAscendancy": "不明なアセンダンシー",
+  "importer.noAscendancy": "アセンダンシー未選択",
   "importer.importedGem": "インポート済みジェム",
   "importer.group": "グループ {{index}}",
   "importer.chooseBandit": "バンディットを選択: {{name}}",
