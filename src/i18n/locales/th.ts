@@ -6,6 +6,7 @@ const th: Record<TranslationKey, string> = {
   "import.pobFile": "ไฟล์ PoB",
   "import.heading": "นำเข้า PoB",
   "import.desktopOnly": "ใช้ได้บนเดสก์ท็อปเท่านั้น",
+  "import.detectsGame": "PoE1 หรือ PoE2: ตรวจจับอัตโนมัติจากโค้ดหรือลิงก์",
   "import.pasteLabel":
     "วางลิงก์ pobb.in/pastebin หรือโค้ดที่ส่งออกจาก Path of Building",
   "import.fileLabel": "เลือกไฟล์ที่ส่งออกจาก Path of Building",
@@ -343,6 +344,8 @@ const th: Record<TranslationKey, string> = {
   "challenge.loadSeed": "โหลดซีด",
   "challenge.invalidSeed": "ซีดไม่ถูกต้อง ต้องเป็นรูปแบบ hard:8F3K22",
   "challenge.badge": "ชาเลนจ์",
+  "challenge.gameLabel": "เกม",
+  "challenge.comingSoon": "เร็ว ๆ นี้",
   "challenge.poe1Only": "ชาเลนจ์แบบสุ่มรองรับเฉพาะ PoE1 ในตอนนี้",
   "challenge.copySeed": "คัดลอกซีด",
   "challenge.rule.class": "เล่น {{className}} — แอสเซนแดนซี {{ascendancy}}",

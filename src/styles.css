@@ -2399,8 +2399,47 @@ textarea {
   color: var(--accent-strong);
 }
 
-.build-game-chip {
-  margin-left: 4px;
+.game-chip.is-poe1 {
+  border-color: rgba(201, 165, 106, 0.55);
+  background: rgba(201, 165, 106, 0.12);
+  color: #d9b77a;
+}
+
+.game-chip.is-poe2 {
+  border-color: rgba(127, 176, 216, 0.55);
+  background: rgba(127, 176, 216, 0.12);
+  color: #9cc4e6;
+}
+
+.game-detect-hint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.game-detect-hint .game-chip {
+  margin-top: 0;
+}
+
+.build-game-option:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.build-game-option.is-soon {
+  white-space: nowrap;
+}
+
+.soon-tag {
+  margin-left: 2px;
+  font-size: 0.6rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
 }
 
 .build-filter {

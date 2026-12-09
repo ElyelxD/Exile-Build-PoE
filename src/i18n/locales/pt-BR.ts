@@ -6,6 +6,7 @@ const ptBR: Record<TranslationKey, string> = {
   "import.pobFile": "PoB file",
   "import.heading": "PoB Import",
   "import.desktopOnly": "Desktop only",
+  "import.detectsGame": "PoE1 ou PoE2: detectado automaticamente pelo código ou link.",
   "import.pasteLabel":
     "Cole um link do pobb.in/pastebin ou o código exportado do Path of Building",
   "import.fileLabel": "Selecione um arquivo exportado do Path of Building",
@@ -348,6 +349,8 @@ const ptBR: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Carregar seed",
   "challenge.invalidSeed": "Seed inválida. Esperado algo como hard:8F3K22.",
   "challenge.badge": "Desafio",
+  "challenge.gameLabel": "Jogo",
+  "challenge.comingSoon": "em breve",
   "challenge.poe1Only": "O desafio aleatório é só para PoE1 por enquanto.",
   "challenge.copySeed": "Copiar seed",
   "challenge.rule.class": "Jogue {{className}} — ascendência {{ascendancy}}",

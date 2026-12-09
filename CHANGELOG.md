@@ -19,15 +19,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     ("Multishot II") and gem colours from PoE2's own gem data.
   - **Gear:** PoE2 items as PoB exports them, runes, Spirit and charm slots
     included.
-  - **Build list:** an All / PoE1 / PoE2 filter and a PoE2 label on each PoE2 build.
-    PoE2 builds are grouped under their patch ("PoE2 0.5").
+  - **Build list:** every build carries a PoE1 or PoE2 label, and an All / PoE1 /
+    PoE2 filter sits above the list. PoE2 builds are grouped under their patch
+    ("PoE2 0.5").
+  - The import panel says the game is detected from the code or link, so there is
+    nothing to choose.
+  - The random challenge has a PoE1 / PoE2 choice; PoE2 is marked "coming soon".
 - Pasting a Mobalytics link now explains that the site can't be read directly and
   to use the guide's Path of Building export, instead of failing with a network
   error.
 
 ### Changed
 
-- The random challenge says it is PoE1-only for now.
 - The main skill of an imported build is the one Path of Building calculates
   (`mainSocketGroup`), not just the first skill group.
 - A build whose character has not ascended yet no longer gets "None" as its

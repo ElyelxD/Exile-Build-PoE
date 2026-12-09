@@ -6,6 +6,7 @@ const fr: Record<TranslationKey, string> = {
   "import.pobFile": "Fichier PoB",
   "import.heading": "Import PoB",
   "import.desktopOnly": "Application de bureau uniquement",
+  "import.detectsGame": "PoE1 ou PoE2 : détecté automatiquement à partir du code ou du lien.",
   "import.pasteLabel":
     "Colle un lien pobb.in/pastebin ou le code exporté depuis Path of Building",
   "import.fileLabel": "Sélectionne un fichier exporté depuis Path of Building",
@@ -358,6 +359,8 @@ const fr: Record<TranslationKey, string> = {
   "challenge.loadSeed": "Charger la graine",
   "challenge.invalidSeed": "Graine invalide. Format attendu : hard:8F3K22.",
   "challenge.badge": "Défi",
+  "challenge.gameLabel": "Jeu",
+  "challenge.comingSoon": "bientôt",
   "challenge.poe1Only": "Les défis aléatoires sont pour PoE1 uniquement pour l'instant.",
   "challenge.copySeed": "Copier la graine",
   "challenge.rule.class": "Jouez {{className}} — ascendance {{ascendancy}}",

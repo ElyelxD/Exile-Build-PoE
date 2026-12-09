@@ -333,6 +333,11 @@ export function MainShell() {
             <span>{t("import.desktopOnly")}</span>
           </div>
           <form className="section-stack" onSubmit={handleImport}>
+            <p className="game-detect-hint">
+              <span className="build-seed-chip game-chip is-poe1">PoE1</span>
+              <span className="build-seed-chip game-chip is-poe2">PoE2</span>
+              <span>{t("import.detectsGame")}</span>
+            </p>
             <div className="source-toggle">
               {importModeOptions.map((option) => (
                 <button
@@ -383,9 +388,22 @@ export function MainShell() {
         <section className="sb-section">
           <div className="section-heading">
             <h2>{t("challenge.heading")}</h2>
-            <span title={t("challenge.poe1Only")}>{t("challenge.badge")} · PoE1</span>
+            <span>{t("challenge.badge")}</span>
           </div>
           <div className="section-stack">
+            <div className="build-game-filter" role="group" aria-label={t("challenge.gameLabel")}>
+              <button type="button" className="build-game-option is-active">
+                PoE1
+              </button>
+              <button
+                type="button"
+                className="build-game-option is-soon"
+                disabled
+                title={t("challenge.poe1Only")}
+              >
+                PoE2 <span className="soon-tag">· {t("challenge.comingSoon")}</span>
+              </button>
+            </div>
             <p className="subtle">{t("challenge.subtitle")}</p>
             <div className="difficulty-grid">
               {CHALLENGE_DIFFICULTIES.map((difficulty) => (
@@ -439,7 +457,7 @@ export function MainShell() {
             <p className="subtle">{t("builds.empty")}</p>
           ) : (
             <div className="build-list">
-              {state.builds.some((b) => gameOf(b) === "poe2") && (
+              {state.builds.length > 0 && (
                 <div className="build-game-filter" role="group" aria-label={t("builds.gameFilter")}>
                   {(["all", "poe1", "poe2"] as const).map((option) => (
                     <button
@@ -499,7 +517,9 @@ export function MainShell() {
                           >
                             <strong>{entry.name}</strong>
                             <span>{entry.className} · {entry.ascendancy}</span>
-                            {gameOf(entry) === "poe2" && <span className="build-seed-chip build-game-chip">PoE2</span>}
+                            <span className={`build-seed-chip game-chip is-${gameOf(entry)}`}>
+                              {gameOf(entry) === "poe2" ? "PoE2" : "PoE1"}
+                            </span>
                             {entry.sourceType === "random" && (
                               <span className="build-seed-chip">{entry.sourceValue}</span>
                             )}

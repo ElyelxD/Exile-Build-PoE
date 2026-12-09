@@ -6,6 +6,7 @@ const ja: Record<TranslationKey, string> = {
   "import.pobFile": "PoBファイル",
   "import.heading": "PoBインポート",
   "import.desktopOnly": "デスクトップ版のみ",
+  "import.detectsGame": "PoE1かPoE2かはコードやリンクから自動で判別します。",
   "import.pasteLabel":
     "pobb.in/pastebinリンク、またはエクスポートしたPath of Buildingコードを貼り付けてください",
   "import.fileLabel": "エクスポートしたPath of Buildingファイルを選択してください",
@@ -350,6 +351,8 @@ const ja: Record<TranslationKey, string> = {
   "challenge.loadSeed": "シードを読み込む",
   "challenge.invalidSeed": "シードが無効です。hard:8F3K22 のような形式が必要です。",
   "challenge.badge": "チャレンジ",
+  "challenge.gameLabel": "ゲーム",
+  "challenge.comingSoon": "近日対応",
   "challenge.poe1Only": "ランダムチャレンジは現在PoE1のみ対応です。",
   "challenge.copySeed": "シードをコピー",
   "challenge.rule.class": "{{className}} をプレイ — アセンダンシー {{ascendancy}}",

@@ -6,6 +6,7 @@ const ko: Record<TranslationKey, string> = {
   "import.pobFile": "PoB 파일",
   "import.heading": "PoB 가져오기",
   "import.desktopOnly": "데스크톱 전용",
+  "import.detectsGame": "PoE1인지 PoE2인지 코드나 링크로 자동 감지해요.",
   "import.pasteLabel":
     "pobb.in/pastebin 링크 또는 Path of Building에서 내보낸 코드를 붙여넣으세요",
   "import.fileLabel": "Path of Building에서 내보낸 파일을 선택하세요",
@@ -343,6 +344,8 @@ const ko: Record<TranslationKey, string> = {
   "challenge.loadSeed": "시드 불러오기",
   "challenge.invalidSeed": "잘못된 시드입니다. hard:8F3K22 형식이어야 합니다.",
   "challenge.badge": "챌린지",
+  "challenge.gameLabel": "게임",
+  "challenge.comingSoon": "곧 지원",
   "challenge.poe1Only": "랜덤 도전은 아직 PoE1 전용이에요.",
   "challenge.copySeed": "시드 복사",
   "challenge.rule.class": "{{className}} 플레이 — 승천 {{ascendancy}}",
