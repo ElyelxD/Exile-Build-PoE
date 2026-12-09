@@ -3,11 +3,11 @@
   "productName": "Exile Build PoE",
   "version": "1.2.0",
   "private": true,
-  "author": "ElyelxD",
+  "author": "IrugaDesu",
   "description": "Open-source Windows desktop overlay for Path of Exile build progression.",
   "license": "GPL-3.0-only",
-  "homepage": "https://github.com/ElyelxD/Exile-Build-PoE",
-  "bugs": "https://github.com/ElyelxD/Exile-Build-PoE/issues",
+  "homepage": "https://github.com/IrugaDesu/Exile-Build-PoE",
+  "bugs": "https://github.com/IrugaDesu/Exile-Build-PoE/issues",
   "keywords": [
     "path-of-exile",
     "poe",
@@ -23,7 +23,7 @@
   "main": "dist-electron/main.js",
   "repository": {
     "type": "git",
-    "url": "https://github.com/ElyelxD/Exile-Build-PoE.git"
+    "url": "https://github.com/IrugaDesu/Exile-Build-PoE.git"
   },
   "scripts": {
     "dev": "concurrently -k \"npm:dev:renderer\" \"npm:dev:electron\" \"npm:dev:app\"",
@@ -84,7 +84,7 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "ElyelxD",
+        "owner": "IrugaDesu",
         "repo": "Exile-Build-PoE",
         "releaseType": "draft"
       }
@@ -118,7 +118,7 @@
       "shortcutName": "Exile Build PoE",
       "uninstallDisplayName": "Exile Build PoE",
       "artifactName": "Exile-Build-PoE-Web-Installer.${ext}",
-      "appPackageUrl": "https://github.com/ElyelxD/Exile-Build-PoE/releases/download/windows-installer-latest"
+      "appPackageUrl": "https://github.com/IrugaDesu/Exile-Build-PoE/releases/download/windows-installer-latest"
     }
   }
 }

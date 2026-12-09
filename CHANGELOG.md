@@ -23,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The project moved to [github.com/IrugaDesu/Exile-Build-PoE](https://github.com/IrugaDesu/Exile-Build-PoE).
+  The auto-updater now looks for releases there; older installs keep reaching it
+  through GitHub's redirect.
 - Movement skills are now rolled per tier instead of banned from medium up: easy
   always ships one, medium allows one half the time, hard one time in ten, and
   extreme never. A challenge that may move always carries the movement gem. Saved
@@ -286,8 +289,8 @@ All open Dependabot alerts cleared: 23 → 0.
 - Customizable global hotkeys
 - Overlay opacity control
 
-[1.0.4]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.3...v1.0.4
-[1.0.3]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.2...v1.0.3
-[1.0.2]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.1...v1.0.2
-[1.0.1]: https://github.com/ElyelxD/Exile-Build-PoE/compare/v1.0.0...v1.0.1
-[1.0.0]: https://github.com/ElyelxD/Exile-Build-PoE/releases/tag/v1.0.0
+[1.0.4]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.3...v1.0.4
+[1.0.3]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.2...v1.0.3
+[1.0.2]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.1...v1.0.2
+[1.0.1]: https://github.com/IrugaDesu/Exile-Build-PoE/compare/v1.0.0...v1.0.1
+[1.0.0]: https://github.com/IrugaDesu/Exile-Build-PoE/releases/tag/v1.0.0
