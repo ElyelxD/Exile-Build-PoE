@@ -34,6 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Passive tree data updated to GGG's 3.30.0 export (72 new nodes, 118 nodes
   with changed stats).
 
+### Security
+
+- Updated `undici` (7.30.2) and `follow-redirects` (1.16.3), plus patch and minor
+  updates of the dev toolchain (vite 8.4.1, vitest 5.1.2, @vitejs/plugin-react,
+  concurrently, @types/node, @types/react).
+
 ### Fixed
 
 - Opening the app again while it sat in the tray started a second copy, with its
