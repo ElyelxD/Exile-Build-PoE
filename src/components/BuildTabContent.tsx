@@ -22,6 +22,7 @@ import {
   getActivePobTreeSpec,
 } from "@/services/pob-selectors";
 import { treeVersionLabel } from "@/services/importer";
+import { Poe2TreeCanvas } from "@/components/Poe2TreeCanvas";
 import { gameOf } from "@/domain/game";
 import { useI18n } from "@/i18n";
 import { PassiveTreeCanvas, JewelSocketInfo } from "@/components/PassiveTreeCanvas";
@@ -885,6 +886,52 @@ export function BuildTabContent({
       );
 
     case "tree":
+      if (pob && gameOf(build) === "poe2") {
+        const poe2Allocated = new Set(activeTreeSpec?.nodeIds ?? []);
+
+        return (
+          <div className="content-stack">
+            <section className="panel tree-panel">
+              <div className="section-heading">
+                <h3>{condensed ? t("tree.activeTree") : t("tree.treeTimeline")}</h3>
+                <span>{activeTreeSpec?.title ?? t("tree.noActiveTree")}</span>
+              </div>
+              {pob.treeSpecs.length > 1 && (
+                <div className="pob-spec-switcher">
+                  <label className="field pob-spec-field">
+                    <span className="field-label">{t("tree.selectTree")}</span>
+                    <select
+                      className="pob-spec-select"
+                      onChange={(event) => onSetPobTreeSpec?.(event.target.value)}
+                      value={activeTreeSpec?.id ?? ""}
+                    >
+                      {pob.treeSpecs.map((spec) => (
+                        <option key={spec.id} value={spec.id}>
+                          {spec.title}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                </div>
+              )}
+              <Poe2TreeCanvas
+                allocatedNodes={poe2Allocated}
+                ascendancy={build.ascendancy}
+                height={condensed ? 350 : undefined}
+              />
+              <div className="tree-meta-row">
+                {activeTreeSpec?.treeVersion && (
+                  <span className="tree-version-badge">{treeVersionLabel(activeTreeSpec.treeVersion, "poe2")}</span>
+                )}
+                <span className="detail-meta">
+                  {`${poe2Allocated.size} ${t("tree.pointCount", { count: poe2Allocated.size })}`}
+                </span>
+              </div>
+            </section>
+          </div>
+        );
+      }
+
       if (pob) {
         // Try URL first, then raw base64 from specText
         const treeInput = activeTreeSpec?.url ?? "";

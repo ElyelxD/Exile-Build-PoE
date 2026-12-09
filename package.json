@@ -33,6 +33,7 @@
     "build": "tsc -p tsconfig.electron.json && vite build",
     "build:icon": "python3 scripts/generate_icon.py",
     "data:tree": "node scripts/convert-ggg-tree.mjs --fetch",
+    "data:poe2:tree": "node scripts/convert-poe2-tree.mjs",
     "data:bases": "node scripts/fetch-pob-bases.mjs",
     "data:gems": "node scripts/fetch-pob-gems.mjs",
     "data:icons": "node scripts/fetch-poe-icons.mjs",
