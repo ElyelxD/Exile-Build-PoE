@@ -292,6 +292,11 @@ interface PlanRequest {
   level: number;
   /** Mandated keystone, connected before anything else. */
   requiredNodeId?: number;
+  /**
+   * Extra main-tree points granted by allocated ascendancy nodes (the
+   * Reliquarian's "Grants 1 Passive Skill Point"), on top of the level's budget.
+   */
+  bonusPoints?: number;
 }
 
 /** Breadth-first distances and parents from the whole allocated set at once. */
@@ -319,7 +324,7 @@ function distancesFromTree(allocated: Set<number>) {
   return { distance, parent };
 }
 
-export function planTree({ classId, tags, weapons, level, requiredNodeId }: PlanRequest): TreePlan {
+export function planTree({ classId, tags, weapons, level, requiredNodeId, bonusPoints = 0 }: PlanRequest): TreePlan {
   const start = classStartByClassId.get(classId);
 
   if (start === undefined) {
@@ -336,7 +341,7 @@ export function planTree({ classId, tags, weapons, level, requiredNodeId }: Plan
     melee: tags.includes("melee"),
   }));
 
-  const budget = passivePointsForLevel(level);
+  const budget = passivePointsForLevel(level) + bonusPoints;
   const allocated = new Set<number>([start]);
   const highlights: string[] = [];
   let defencePoints = 0;
@@ -435,4 +440,203 @@ export function planTree({ classId, tags, weapons, level, requiredNodeId }: Plan
 /** Exposed for the data-integrity test: the start node the planner will use. */
 export function classStartNodeId(classId: string): number | undefined {
   return classStartByClassId.get(classId);
+}
+
+/* ── Ascendancy ── */
+
+/**
+ * Ascendancy points come from the Labyrinth, two per trial run: Normal, Cruel,
+ * Merciless and Eternal. The level is the one a player usually clears each at.
+ */
+const LAB_LEVELS = [33, 55, 68, 75];
+const POINTS_PER_LAB = 2;
+
+export function ascendancyPointsForLevel(level: number): number {
+  return LAB_LEVELS.filter((labLevel) => level >= labLevel).length * POINTS_PER_LAB;
+}
+
+/** Stat text of the Reliquarian's path nodes, which feed the main tree instead. */
+const GRANTS_PASSIVE_POINT = /^Grants 1 Passive Skill Point$/i;
+
+/**
+ * Lines that switch a build's damage off or hand it a drawback it cannot plan
+ * around ("Critical Strikes deal no Damage"). An auto-plan never takes them.
+ */
+const SABOTAGING_STATS = /\bdeal no damage\b|\bdeals? no damage\b/i;
+
+/** Every effect is worth a point; a notable is the reason to ascend at all. */
+const ASC_BASE_VALUE = 1;
+const ASC_NOTABLE_VALUE = 4;
+
+interface AscendancyNode {
+  id: number;
+  name: string;
+  stats: string;
+  notable: boolean;
+}
+
+interface AscendancyGraph {
+  start: number;
+  nodes: Map<number, AscendancyNode>;
+  neighbours: Map<number, number[]>;
+}
+
+const ascendancyGraphs = new Map<string, AscendancyGraph>();
+
+{
+  const pending = new Map<string, { start?: number; nodes: Map<number, AscendancyNode>; out: Array<[number, number]> }>();
+
+  for (const raw of tree.nodes) {
+    const extra = raw[10] as { asc?: string; ascStart?: boolean; notable?: boolean } | null;
+    if (!extra?.asc) continue;
+
+    let entry = pending.get(extra.asc);
+    if (!entry) {
+      entry = { nodes: new Map(), out: [] };
+      pending.set(extra.asc, entry);
+    }
+
+    entry.nodes.set(raw[0], { id: raw[0], name: raw[5], stats: raw[6], notable: Boolean(extra.notable) });
+    if (extra.ascStart) entry.start = raw[0];
+    for (const to of raw[11] ?? []) entry.out.push([raw[0], to]);
+  }
+
+  for (const [name, entry] of pending) {
+    if (entry.start === undefined) continue;
+
+    const adjacency = new Map<number, Set<number>>();
+    const link = (a: number, b: number) => {
+      if (!adjacency.has(a)) adjacency.set(a, new Set());
+      adjacency.get(a)!.add(b);
+    };
+
+    // Edges into another ascendancy or the main tree are not walkable.
+    for (const [from, to] of entry.out) {
+      if (!entry.nodes.has(to)) continue;
+      link(from, to);
+      link(to, from);
+    }
+
+    ascendancyGraphs.set(name, {
+      start: entry.start,
+      nodes: entry.nodes,
+      neighbours: new Map([...adjacency].map(([id, set]) => [id, [...set]])),
+    });
+  }
+}
+
+export interface AscendancyPlan extends TreePlan {
+  /** Main-tree points the allocated ascendancy nodes grant (Reliquarian). */
+  grantedPassivePoints: number;
+}
+
+interface AscendancyPlanRequest {
+  ascendancy: string;
+  tags: readonly ChallengeSkillTag[];
+  weapons: readonly WeaponFamily[];
+  level: number;
+}
+
+/**
+ * Picks the ascendancy nodes a level's Labyrinth points pay for, with the same
+ * greedy score-per-point the main tree uses, over the ascendancy's own graph.
+ * The ascendancy start node is free and, like PoB, left out of the result.
+ */
+export function planAscendancy({ ascendancy, tags, weapons, level }: AscendancyPlanRequest): AscendancyPlan {
+  const graph = ascendancyGraphs.get(ascendancy);
+  const budget = ascendancyPointsForLevel(level);
+
+  if (!graph) {
+    throw new Error(`No ascendancy graph for ${ascendancy}`);
+  }
+
+  const loadouts: Loadout[] = weapons.map((weapon) => ({
+    weapon,
+    offHand: offHandFor(weapon),
+    melee: tags.includes("melee"),
+  }));
+
+  const candidates: Array<{ node: AscendancyNode; value: number }> = [];
+
+  for (const node of graph.nodes.values()) {
+    if (node.id === graph.start || !node.stats || GRANTS_PASSIVE_POINT.test(node.stats)) continue;
+    if (SABOTAGING_STATS.test(node.stats)) continue;
+    if (!loadouts.every((loadout) => fitsLoadout(node.stats, loadout))) continue;
+
+    const { offence, defence } = scoreNode({ id: node.id, type: 0, name: node.name, stats: node.stats, isAscendancy: true }, tags);
+    candidates.push({
+      node,
+      value: ASC_BASE_VALUE + (node.notable ? ASC_NOTABLE_VALUE : 0) + offence + defence * 0.75,
+    });
+  }
+
+  // Highlights name the payoffs, not the small stat nodes on the way. The
+  // Reliquarian's notables are empty display hubs, so there every relic counts.
+  const notablesCarryEffects = [...graph.nodes.values()].some((node) => node.notable && node.stats);
+  const isHighlight = (node: AscendancyNode) => node.notable || !notablesCarryEffects;
+
+  const allocated = new Set<number>([graph.start]);
+  const highlights: string[] = [];
+  const used = () => allocated.size - 1;
+
+  for (;;) {
+    const distance = new Map<number, number>();
+    const parent = new Map<number, number>();
+    const queue = [...allocated];
+    for (const id of queue) distance.set(id, 0);
+
+    for (let head = 0; head < queue.length; head++) {
+      const current = queue[head];
+      for (const next of graph.neighbours.get(current) ?? []) {
+        if (distance.has(next)) continue;
+        distance.set(next, distance.get(current)! + 1);
+        parent.set(next, current);
+        queue.push(next);
+      }
+    }
+
+    let best: { ratio: number; value: number; node: AscendancyNode } | null = null;
+
+    for (const { node, value } of candidates) {
+      if (allocated.has(node.id)) continue;
+      const cost = distance.get(node.id);
+      if (cost === undefined || used() + cost > budget) continue;
+
+      const ratio = value / cost;
+      // Ties go to the bigger payoff, then the lower id, so a seed always plans alike.
+      if (!best || ratio > best.ratio || (ratio === best.ratio && (value > best.value || (value === best.value && node.id < best.node.id)))) {
+        best = { ratio, value, node };
+      }
+    }
+
+    if (!best) break;
+
+    let cursor: number | undefined = best.node.id;
+    while (cursor !== undefined && !allocated.has(cursor)) {
+      allocated.add(cursor);
+      cursor = parent.get(cursor);
+    }
+
+    if (isHighlight(best.node)) {
+      highlights.push(best.node.name);
+    }
+  }
+
+  allocated.delete(graph.start);
+
+  const nodes = [...allocated];
+  const grantedPassivePoints = nodes.filter((id) => GRANTS_PASSIVE_POINT.test(graph.nodes.get(id)!.stats)).length;
+
+  return {
+    nodes,
+    highlights,
+    pointsUsed: nodes.length,
+    pointsAvailable: budget,
+    grantedPassivePoints,
+  };
+}
+
+/** Exposed for the data-integrity test: the ascendancy start node the planner will use. */
+export function ascendancyStartNodeId(ascendancy: string): number | undefined {
+  return ascendancyGraphs.get(ascendancy)?.start;
 }

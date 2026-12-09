@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- Challenges now suggest ascendancy points too. The suggested tree had always
+  left the ascendancy empty; it now spends the Labyrinth points the target level
+  has earned (two per lab, up to eight), picked around the main skill and
+  weapon like the rest of the tree. The Reliquarian's "Grants 1 Passive Skill
+  Point" nodes add their points to the main-tree plan. Saved challenges
+  regenerate from their seed, so they pick this up on the next launch.
+- Easy and medium challenges fill free sockets with optional gem ideas — standalone
+  gems such as Blood Rage, Sniper's Mark or Steelskin that suit the skill and need
+  no link.
+- Hard and extreme challenges lock the gem layout: a new rule says to use only the
+  planned gems.
+
+### Changed
+
+- Movement skills are now rolled per tier instead of banned from medium up: easy
+  always ships one, medium allows one half the time, hard one time in ten, and
+  extreme never. A challenge that may move always carries the movement gem. Saved
+  medium and hard challenges regenerate from their seed, so some of them now allow
+  a movement skill.
+- Passive tree data updated to GGG's 3.30.0 export (72 new nodes, 118 nodes
+  with changed stats).
+
 ## [1.1.1] - 2026-11-17
 
 ### Fixed

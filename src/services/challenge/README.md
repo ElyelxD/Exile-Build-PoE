@@ -53,12 +53,25 @@ Constraints are **cumulative**: every rule of a lower tier is present in the hig
 | Mandated main skill              |  ✔   |   ✔    |  ✔   |    ✔    |
 | Mandated weapon family           |      |   ✔    |  ✔   |    ✔    |
 | Mandated unique item             |      |   ✔    |  ✔   |    ✔    |
-| Banned: movement skills          |      |   ✔    |  ✔   |    ✔    |
+| Movement skill allowed (chance)  | 100% |  50%   | 10%  |   0%    |
+| Locked gem layout                |      |        |  ✔   |    ✔    |
+| Optional gems for free sockets   |  ✔   |   ✔    |      |         |
 | Mandated keystone                |      |        |  ✔   |    ✔    |
 | Banned: any other unique         |      |        |  ✔   |    ✔    |
 | Banned: 2 support gems           |      |        |  ✔   |    ✔    |
 | Extra hardcore rules             |      |        |      |  ✔ (2)  |
 | **Target level**                 |  70  |   80   |  90  |   95    |
+
+Movement is the one slot that is rolled, not fixed (rule C8): `movementSkillChance`
+in `DIFFICULTY_CONFIG`, drawn on its own `movement` channel so the roll never shifts
+another pick. A build allowed to move always ships the movement gem, first in line
+for a socket; a build that may not gets the "no movement skills" rule.
+
+Hard and extreme lock the gem layout: a "locked build" rule says to use only the
+planned gems. Easy and medium leave it open and fill every item's free sockets with
+an "optional" group (`planOptionalGroups` in `gem-planner.ts`): standalone gems that
+need no link, matched to the skill's tags, never a duplicate, never an aura, never a
+movement skill on a build that bans them.
 
 **Rule R1 — Monotonicity.** `ruleCount(easy) < ruleCount(medium) < ruleCount(hard) < ruleCount(extreme)`.
 
@@ -131,7 +144,13 @@ an imported build. The plan is produced by `tree-planner.ts`:
   reachable through other allocated nodes — a disconnected plan is illegal in game
   and is asserted against in tests;
 - the point budget is `level - 1 + 22` (one per level after the first, plus act
-  quest points); ascendancy points are separate and never counted;
+  quest points), plus one for each allocated Reliquarian "Grants 1 Passive Skill
+  Point" node; ascendancy points are a separate budget;
+- the ascendancy is planned first, over its own graph only (`planAscendancy`): two
+  points per Labyrinth the target level has cleared (33 / 55 / 68 / 75 → 2 / 4 / 6 / 8),
+  same greedy score-per-point, notables weighted above small nodes, equipment rules
+  applied, and effects that switch damage off ("Critical Strikes deal no Damage")
+  never taken. Its start node is free and, as in PoB, not encoded;
 - the mandated keystone is connected first, then notables are attached by best
   score-per-extra-point, scoring each node's own stat text against the skill's tags;
 - a notable is a candidate only if every stat line that names equipment is met by
