@@ -183,6 +183,44 @@ describe("the synthetic PoB is a requirements sheet (M1)", () => {
     }
   });
 
+  it("tells every suggested base which stats to roll, slot by slot", () => {
+    for (const seed of ["8F3K22", "T4V7XN", "QX9P2M", "B7WL4C"]) {
+      const build = createChallengeBuild("medium", seed);
+      const suggested = build.pob!.items.filter((item) => item.rarity === "NORMAL");
+
+      for (const item of suggested) {
+        expect(item.recommendedStats?.length, `${seed} ${item.slot}`).toBeGreaterThan(0);
+        expect(new Set(item.recommendedStats).size).toBe(item.recommendedStats!.length);
+      }
+
+      const boots = suggested.find((item) => item.slot === "Boots");
+      if (boots) {
+        expect(boots.recommendedStats![0]).toBe("Movement Speed");
+      }
+    }
+  });
+
+  it("never names a base or unique that no longer drops", () => {
+    // Taken out of the drop pool: Mechalarm Belt in 3.24, the old quivers in 3.11,
+    // Bisco's Collar in 3.25 (poewiki drop_enabled = false).
+    const gone = new Set([
+      "Mechalarm Belt", "Hedron Bow", "Breach Ring", "Ruby Amulet", "Serrated Arrow Quiver",
+      "Spike-Point Arrow Quiver", "Greatwolf Talisman", "Bisco's Collar",
+    ]);
+
+    for (const difficulty of ["easy", "medium", "hard", "extreme"] as const) {
+      for (let index = 0; index < 60; index++) {
+        const spec = generateChallenge(difficulty, `DD${index.toString(36).toUpperCase().padStart(4, "0")}`);
+        for (const pick of spec.gear) {
+          expect(gone.has(pick.baseName), pick.baseName).toBe(false);
+        }
+        if (spec.unique) {
+          expect(gone.has(spec.unique.name), spec.unique.name).toBe(false);
+        }
+      }
+    }
+  }, 60_000);
+
   it("never suggests a base for the slot the mandated unique occupies", () => {
     const spec = generateChallenge("hard", "8F3K22");
     const build = createChallengeBuild("hard", "8F3K22");

@@ -183,6 +183,7 @@ const zhCN: Record<TranslationKey, string> = {
   // ── 装备标签页 ──
   "gear.exactGear": "PoB 精确装备",
   "gear.noItem": "无装备",
+  "gear.recommendedStats": "推荐属性",
   "gear.flasks": "药剂",
   "gear.importedFlask": "已导入药剂",
   "gear.swapAndExtra": "副手与额外插槽",
@@ -405,6 +406,7 @@ const zhCN: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "建议基底 · 需要等级 {{level}}",
   "challenge.stat.life": "最大生命",
   "challenge.stat.resistances": "元素抗性",
+  "challenge.stat.movementSpeed": "移动速度",
   "challenge.card.treePoints": "天赋点",
   "challenge.card.treePointsNote": "建议分配 — 只有强制节点是规则",
   "challenge.group.movement": "位移",

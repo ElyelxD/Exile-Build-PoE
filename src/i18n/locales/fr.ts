@@ -190,6 +190,7 @@ const fr: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "Gear exact depuis le PoB",
   "gear.noItem": "Aucun item",
+  "gear.recommendedStats": "Statistiques recommandées",
   "gear.flasks": "Flasks",
   "gear.importedFlask": "Flask importée",
   "gear.swapAndExtra": "Swap et sockets supplémentaires",
@@ -422,6 +423,7 @@ const fr: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "Base suggérée · niveau {{level}} requis",
   "challenge.stat.life": "Vie maximum",
   "challenge.stat.resistances": "Résistances élémentaires",
+  "challenge.stat.movementSpeed": "Vitesse de déplacement",
   "challenge.card.treePoints": "Points de passifs",
   "challenge.card.treePointsNote": "Allocation suggérée — seuls les nœuds imposés font règle",
   "challenge.group.movement": "Déplacement",

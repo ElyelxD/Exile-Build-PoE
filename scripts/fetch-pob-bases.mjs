@@ -34,6 +34,31 @@ const FILES = [
 const EXCLUDED_TAGS = ["atlas_base_type", "demigods", "talisman"];
 
 /**
+ * Bases that no longer drop in the current league, by name. PoB keeps every base
+ * the game files still define, including ones GGG took out of the drop pool:
+ * Mechalarm Belt, for one, has not dropped since 3.24 (Mechanical Belt replaced
+ * it). A challenge must never ask for an item nobody can find.
+ *
+ * Source: the Path of Exile wiki's `drop_enabled = false` flag for Normal-rarity
+ * equipment (poewiki.net cargo table `items`), checked for 3.30. Refresh this list
+ * when a league removes or restores a base.
+ */
+const DROP_DISABLED = new Set([
+  "Assembler Wand", "Avian Slippers", "Greatwolf Talisman", "Blunt Arrow Quiver",
+  "Blunt Force Condenser", "Breach Ring", "Broadhead Arrow Quiver",
+  "Capacity Rod", "Carved Wand", "Conductive Quiver", "Cured Quiver",
+  "Endothermic Buckler", "Energy Blade", "Engraved Wand",
+  "Exhausting Spirit Shield", "Exothermic Tower Shield", "Fickle Spiritblade",
+  "Fire Arrow Quiver", "Flare Mace", "Flickerflame Blade", "Ghostflame Blade",
+  "Heavy Quiver", "Hedron Bow", "Hollowpoint Dagger", "Imbued Wand",
+  "Jet Amulet", "Jet Ring", "Keyblade", "Light Quiver", "Maltreatment Axe",
+  "Mechalarm Belt", "Pearlescent Amulet", "Penetrating Arrow Quiver",
+  "Prime Cleaver", "Rebuking Blade", "Ring", "Ruby Amulet", "Rugged Quiver",
+  "Serrated Arrow Quiver", "Shadow Fangs", "Sharktooth Arrow Quiver",
+  "Spike-Point Arrow Quiver", "Transformer Staff", "Two-Point Arrow Quiver",
+]);
+
+/**
  * Every value here comes off the network and ends up in a file that ships inside
  * the app, so nothing is written unchecked. Names are constrained to the shape
  * real Path of Exile names have — letters (including accented ones, as in
@@ -86,6 +111,7 @@ function parseBases(lua) {
       : [];
 
     if (tags.some((tag) => EXCLUDED_TAGS.includes(tag))) continue;
+    if (DROP_DISABLED.has(name)) continue;
 
     const reqMatch = body.match(/\breq\s*=\s*\{([^}]*)\}/);
     const req = reqMatch ? reqMatch[1] : "";

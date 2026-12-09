@@ -185,6 +185,7 @@ const th: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "อุปกรณ์ตรงจาก PoB",
   "gear.noItem": "ไม่มีไอเทม",
+  "gear.recommendedStats": "ค่าสถานะที่แนะนำ",
   "gear.flasks": "ขวดยา",
   "gear.importedFlask": "ขวดยาที่นำเข้า",
   "gear.swapAndExtra": "สลับและซ็อกเก็ตเพิ่มเติม",
@@ -407,6 +408,7 @@ const th: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "เบสที่แนะนำ · ต้องการเลเวล {{level}}",
   "challenge.stat.life": "เลือดสูงสุด",
   "challenge.stat.resistances": "ต้านทานธาตุ",
+  "challenge.stat.movementSpeed": "ความเร็วในการเคลื่อนที่",
   "challenge.card.treePoints": "แต้มพาสซีฟ",
   "challenge.card.treePointsNote": "การลงแต้มที่แนะนำ — มีแค่โหนดบังคับที่เป็นกฎ",
   "challenge.group.movement": "การเคลื่อนที่",

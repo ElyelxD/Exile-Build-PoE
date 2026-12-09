@@ -188,6 +188,7 @@ const ja: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "PoBからの正確な装備",
   "gear.noItem": "アイテムなし",
+  "gear.recommendedStats": "推奨ステータス",
   "gear.flasks": "フラスコ",
   "gear.importedFlask": "インポート済みフラスコ",
   "gear.swapAndExtra": "スワップと追加ソケット",
@@ -414,6 +415,7 @@ const ja: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "推奨ベース · レベル{{level}}必要",
   "challenge.stat.life": "最大ライフ",
   "challenge.stat.resistances": "元素耐性",
+  "challenge.stat.movementSpeed": "移動速度",
   "challenge.card.treePoints": "パッシブポイント",
   "challenge.card.treePointsNote": "推奨配分 — ルールは必須ノードのみ",
   "challenge.group.movement": "移動",

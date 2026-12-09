@@ -120,10 +120,51 @@ function createGems(stageId: string, spec: ChallengeSpec): GemSetup[] {
   return setups;
 }
 
+type ChallengeGearPick = ChallengeSpec["gear"][number];
+
+/**
+ * What a slot should roll. Life and resistances carry every build; the weapon and
+ * the jewellery chase the skill's damage stats, armour adds its defence type,
+ * gloves on an attack build want attack speed and boots always want movement speed.
+ */
+export function slotStatPriorities(pick: ChallengeGearPick, spec: ChallengeSpec): string[] {
+  const life = t("challenge.stat.life");
+  const resistances = t("challenge.stat.resistances");
+  const damage = spec.statPriorities;
+  const defence = pick.defence ? [pick.defence] : [];
+  const stats: string[] = [];
+
+  switch (pick.slot) {
+    case "Weapon 1":
+      stats.push(...damage);
+      break;
+    case "Weapon 2":
+      stats.push(life, ...(pick.defence ? [resistances, ...defence] : damage));
+      break;
+    case "Helmet":
+    case "Body Armour":
+      stats.push(life, resistances, ...defence);
+      break;
+    case "Gloves":
+      stats.push(life, resistances, ...defence, ...damage.filter((stat) => stat === "Attack Speed"));
+      break;
+    case "Boots":
+      stats.push(t("challenge.stat.movementSpeed"), life, resistances, ...defence);
+      break;
+    case "Amulet":
+    case "Ring 1":
+    case "Ring 2":
+      stats.push(life, resistances, ...damage);
+      break;
+    default:
+      stats.push(life, resistances);
+  }
+
+  return [...new Set(stats)];
+}
+
 function createGear(stageId: string, spec: ChallengeSpec): GearPriority[] {
   const gear: GearPriority[] = [];
-  // Life and resistances carry every build; the skill's own tags add the rest.
-  const priorities = [t("challenge.stat.life"), t("challenge.stat.resistances"), ...spec.statPriorities];
 
   if (spec.unique) {
     gear.push({
@@ -141,7 +182,7 @@ function createGear(stageId: string, spec: ChallengeSpec): GearPriority[] {
       id: `${stageId}-gear-${pick.slot.replace(/\s+/g, "-").toLowerCase()}`,
       slot: pick.slot,
       requiredStats: [pick.baseName],
-      preferredStats: priorities,
+      preferredStats: slotStatPriorities(pick, spec),
       notes: pick.defence
         ? t("challenge.gearBaseNotes", { level: pick.baseLevel, defence: pick.defence })
         : t("challenge.gearBaseNotesPlain", { level: pick.baseLevel }),
@@ -339,6 +380,7 @@ function createRequirementsSheet(spec: ChallengeSpec): PobData {
       rarity: "NORMAL",
       rawText: `Rarity: NORMAL\n${pick.baseName}`,
       iconUrl: resolveItemIcon({ title: pick.baseName, rarity: "NORMAL" }),
+      recommendedStats: slotStatPriorities(pick, spec),
     });
   }
 

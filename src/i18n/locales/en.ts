@@ -182,6 +182,7 @@ const en = {
   // ── Gear tab ──
   "gear.exactGear": "Exact gear from PoB",
   "gear.noItem": "No item",
+  "gear.recommendedStats": "Recommended stats",
   "gear.flasks": "Flasks",
   "gear.importedFlask": "Imported flask",
   "gear.swapAndExtra": "Swap and extra sockets",
@@ -408,6 +409,7 @@ const en = {
   "challenge.gearBaseNotesPlain": "Suggested base · requires level {{level}}",
   "challenge.stat.life": "Maximum Life",
   "challenge.stat.resistances": "Elemental Resistances",
+  "challenge.stat.movementSpeed": "Movement Speed",
   "challenge.card.treePoints": "Passive points",
   "challenge.card.treePointsNote": "Suggested allocation — the mandated nodes are the only rule",
   "challenge.group.movement": "Movement",

@@ -183,6 +183,7 @@ const ru: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "Точная экипировка из PoB",
   "gear.noItem": "Нет предмета",
+  "gear.recommendedStats": "Рекомендуемые характеристики",
   "gear.flasks": "Фласки",
   "gear.importedFlask": "Импортированная фласка",
   "gear.swapAndExtra": "Свап и доп. сокеты",
@@ -405,6 +406,7 @@ const ru: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "Предлагаемая база · требует {{level}} ур.",
   "challenge.stat.life": "Максимум здоровья",
   "challenge.stat.resistances": "Сопротивления стихиям",
+  "challenge.stat.movementSpeed": "Скорость передвижения",
   "challenge.card.treePoints": "Очки пассивок",
   "challenge.card.treePointsNote": "Предлагаемое распределение — правило только обязательные узлы",
   "challenge.group.movement": "Передвижение",

@@ -185,6 +185,7 @@ const ko: Record<TranslationKey, string> = {
   // ── Gear tab ──
   "gear.exactGear": "PoB에서 가져온 정확한 장비",
   "gear.noItem": "아이템 없음",
+  "gear.recommendedStats": "추천 능력치",
   "gear.flasks": "플라스크",
   "gear.importedFlask": "가져온 플라스크",
   "gear.swapAndExtra": "스왑 및 추가 소켓",
@@ -407,6 +408,7 @@ const ko: Record<TranslationKey, string> = {
   "challenge.gearBaseNotesPlain": "추천 기본 아이템 · 레벨 {{level}} 필요",
   "challenge.stat.life": "최대 생명력",
   "challenge.stat.resistances": "원소 저항",
+  "challenge.stat.movementSpeed": "이동 속도",
   "challenge.card.treePoints": "특성 포인트",
   "challenge.card.treePointsNote": "추천 배분 — 규칙은 필수 노드뿐",
   "challenge.group.movement": "이동",

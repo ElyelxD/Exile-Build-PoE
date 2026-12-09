@@ -5,6 +5,34 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.0] - 2026-12-09
+
+### Fixed
+
+- Challenges could ask for items that no longer drop, such as Mechalarm Belt
+  (gone since 3.24, replaced by Mechanical Belt). 39 bases that left the drop pool
+  (the old quivers, Breach Ring, Ruby Amulet, Hedron Bow and the other Heist bases
+  that were taken out) and the unique Bisco's Collar (gone since 3.25) are no longer
+  in the challenge pool. Saved challenges pick a current base the next time the app
+  opens.
+- Challenge items showed only the base name. Each one now has its own recommended
+  stats: the skill's damage stats on the weapon and jewellery, life, resistances and
+  the defence type on armour, movement speed on boots, and attack speed on gloves
+  for attack builds.
+
+### Changed
+
+- Electron 43 → 45. The app was checked on Windows after the upgrade: the main
+  window opens normally and the overlay stays hidden until you show it.
+
+### Security
+
+- The installer build tools pulled in vulnerable `tar` (< 8.0.2), `cross-spawn`
+  (< 7.1.1, including a critical command injection on Windows) and `minimatch`
+  (7 – 11.0.7). npm overrides now force the fixed releases: tar 8.1.6,
+  cross-spawn 7.1.2, minimatch 11.0.12. These packages only run while the
+  installer is built; none of them ship inside the app.
+
 ## [1.2.1] - 2026-12-09
 
 ### Fixed
