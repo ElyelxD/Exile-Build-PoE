@@ -78,6 +78,11 @@ let pendingOverlaySettle: NodeJS.Timeout | null = null;
  * game underneath.
  */
 let overlayExpandedBounds: Rectangle | null = null;
+/**
+ * Whether the user asked for the overlay to be on screen. The overlay starts hidden;
+ * only the hotkey, the tray and the main window's button show it.
+ */
+let overlayRequestedVisible = false;
 let hotkeyState: HotkeyState = { config: { ...DEFAULT_HOTKEYS }, failed: [] };
 
 const devServerUrl = process.env.VITE_DEV_SERVER_URL ?? "http://127.0.0.1:5173";
@@ -830,8 +835,14 @@ function parseOverlaySize(size: unknown): { width: number; height: number } | nu
   return { width, height };
 }
 
+/**
+ * Raise the overlay above the game. Only for a window already on screen: on Windows,
+ * re-applying the topmost z-order and `moveTop` to the still-hidden overlay at
+ * startup mapped its HWND without Chromium ever painting it, leaving an invisible
+ * pane over the screen that swallowed every click until the hotkey hid it.
+ */
 function promoteOverlayWindow() {
-  if (!overlayWindow || overlayWindow.isDestroyed()) {
+  if (!overlayWindow || overlayWindow.isDestroyed() || !overlayWindow.isVisible()) {
     return;
   }
 
@@ -917,9 +928,7 @@ function buildTrayMenu() {
           return;
         }
 
-        ensureOverlayWindowPosition();
-        promoteOverlayWindow();
-        overlayWindow.showInactive();
+        showOverlayWindow();
       },
     },
     { type: "separator" },
@@ -1061,7 +1070,12 @@ function createOverlayWindow() {
 
   attachExternalLinkHandlers(overlayWindow);
   loadRendererWindow(overlayWindow, "/overlay");
-  promoteOverlayWindow();
+  overlayRequestedVisible = false;
+
+  // Safety net for the startup bug above: if anything maps the overlay before the
+  // user asked for it, take it back down instead of leaving a click-eating pane.
+  overlayWindow.once("ready-to-show", hideUnrequestedOverlay);
+  setTimeout(hideUnrequestedOverlay, 2000);
 
   overlayWindow.on("show", () => {
     promoteOverlayWindow();
@@ -1097,14 +1111,34 @@ function toggleOverlayVisibility() {
   }
 
   if (overlayWindow.isVisible()) {
+    overlayRequestedVisible = false;
     overlayWindow.hide();
     return;
   }
 
+  showOverlayWindow();
+}
+
+function showOverlayWindow() {
+  if (!overlayWindow || overlayWindow.isDestroyed()) {
+    return;
+  }
+
+  overlayRequestedVisible = true;
   ensureOverlayWindowPosition();
-  promoteOverlayWindow();
   overlayWindow.showInactive();
   promoteOverlayWindow();
+}
+
+function hideUnrequestedOverlay() {
+  if (!overlayWindow || overlayWindow.isDestroyed() || overlayRequestedVisible) {
+    return;
+  }
+
+  if (overlayWindow.isVisible()) {
+    console.warn("[overlay] Hiding an overlay window that was shown without a request");
+    overlayWindow.hide();
+  }
 }
 
 /* ── Auto-updater ── */
