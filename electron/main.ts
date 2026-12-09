@@ -445,7 +445,7 @@ function attachExternalLinkHandlers(window: BrowserWindow) {
 }
 
 function isPobXml(value: string) {
-  return /<PathOfBuilding[\s>]/i.test(value) || /<Build[\s>]/i.test(value);
+  return /<PathOfBuilding2?[\s>]/i.test(value) || /<Build[\s>]/i.test(value);
 }
 
 function assertPobXml(value: string) {
@@ -512,6 +512,12 @@ function normalizePobLink(rawLink: string) {
     return url.toString();
   }
 
+  // Mobalytics serves its build pages behind a browser challenge and keeps the PoB
+  // export behind a button, so there is nothing a plain request can read.
+  if (hostname === "mobalytics.gg" || hostname.endsWith(".mobalytics.gg")) {
+    throw new Error(t("electron.mobalyticsLink"));
+  }
+
   if (hostname === "pastebin.com" || hostname === "www.pastebin.com") {
     const pasteId = url.pathname.split("/").filter(Boolean).at(-1);
 
@@ -543,9 +549,19 @@ async function resolvePobSource(sourceType: ImportSourceType, sourceValue: strin
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 30_000);
 
+  // Outside the try below: a link the app cannot use has its own message, which
+  // must not be reported as a network failure.
+  let link: string;
+  try {
+    link = normalizePobLink(trimmed);
+  } catch (error: unknown) {
+    clearTimeout(timeout);
+    throw error;
+  }
+
   let response: Response;
   try {
-    response = await fetch(normalizePobLink(trimmed), {
+    response = await fetch(link, {
       redirect: "follow",
       signal: controller.signal,
     });

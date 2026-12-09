@@ -32,6 +32,8 @@ const en: Record<string, string> = {
   "electron.decompressFailed":
     "Could not decompress the Path of Building code.",
   "electron.invalidPastebinLink": "Invalid Pastebin link.",
+  "electron.mobalyticsLink":
+    "Mobalytics links can't be read directly. On the build page, use the Path of Building export button and paste the code here.",
   "electron.emptyImport":
     "Enter a Path of Building link, code, or file.",
   "electron.downloadFailed":
@@ -67,6 +69,8 @@ const ptBR: Record<string, string> = {
   "electron.decompressFailed":
     "Não foi possível descompactar o código do Path of Building.",
   "electron.invalidPastebinLink": "Link do Pastebin inválido.",
+  "electron.mobalyticsLink":
+    "Links do Mobalytics não podem ser lidos direto. Na página da build, use o botão de exportar para o Path of Building e cole o código aqui.",
   "electron.emptyImport":
     "Informe um link, código ou arquivo do Path of Building.",
   "electron.downloadFailed":
@@ -101,6 +105,8 @@ const es: Record<string, string> = {
   "electron.decompressFailed":
     "No se pudo descomprimir el código de Path of Building.",
   "electron.invalidPastebinLink": "Enlace de Pastebin no válido.",
+  "electron.mobalyticsLink":
+    "Los enlaces de Mobalytics no se pueden leer directamente. En la página de la build, usa el botón de exportar a Path of Building y pega el código aquí.",
   "electron.emptyImport":
     "Introduce un enlace, código o archivo de Path of Building.",
   "electron.downloadFailed":
@@ -135,6 +141,8 @@ const fr: Record<string, string> = {
   "electron.decompressFailed":
     "Impossible de décompresser le code Path of Building.",
   "electron.invalidPastebinLink": "Lien Pastebin invalide.",
+  "electron.mobalyticsLink":
+    "Les liens Mobalytics ne peuvent pas être lus directement. Sur la page du build, utilise le bouton d'export Path of Building et colle le code ici.",
   "electron.emptyImport":
     "Entre un lien, un code ou un fichier Path of Building.",
   "electron.downloadFailed":
@@ -168,6 +176,8 @@ const de: Record<string, string> = {
   "electron.decompressFailed":
     "Der Path of Building Code konnte nicht dekomprimiert werden.",
   "electron.invalidPastebinLink": "Ungültiger Pastebin-Link.",
+  "electron.mobalyticsLink":
+    "Mobalytics-Links können nicht direkt gelesen werden. Nutze auf der Build-Seite den Path-of-Building-Export und füge den Code hier ein.",
   "electron.emptyImport":
     "Gib einen Path of Building Link, Code oder eine Datei ein.",
   "electron.downloadFailed":
@@ -202,6 +212,8 @@ const ru: Record<string, string> = {
   "electron.decompressFailed":
     "Не удалось распаковать код Path of Building.",
   "electron.invalidPastebinLink": "Невалидная ссылка Pastebin.",
+  "electron.mobalyticsLink":
+    "Ссылки Mobalytics нельзя прочитать напрямую. На странице билда нажми экспорт в Path of Building и вставь код сюда.",
   "electron.emptyImport":
     "Введи ссылку, код или файл Path of Building.",
   "electron.downloadFailed":
@@ -235,6 +247,8 @@ const ko: Record<string, string> = {
   "electron.decompressFailed":
     "Path of Building 코드를 압축 해제할 수 없었어요.",
   "electron.invalidPastebinLink": "유효하지 않은 Pastebin 링크예요.",
+  "electron.mobalyticsLink":
+    "Mobalytics 링크는 바로 읽을 수 없어요. 빌드 페이지에서 Path of Building 내보내기 버튼을 눌러 코드를 여기에 붙여넣어 주세요.",
   "electron.emptyImport":
     "Path of Building 링크, 코드 또는 파일을 입력해주세요.",
   "electron.downloadFailed":
@@ -265,6 +279,8 @@ const zhCN: Record<string, string> = {
   "electron.decodeFailed": "无法解码 Path of Building 代码。",
   "electron.decompressFailed": "无法解压 Path of Building 代码。",
   "electron.invalidPastebinLink": "无效的 Pastebin 链接。",
+  "electron.mobalyticsLink":
+    "无法直接读取 Mobalytics 链接。请在构筑页面使用 Path of Building 导出按钮，然后把代码粘贴到这里。",
   "electron.emptyImport":
     "请输入 Path of Building 链接、代码或文件。",
   "electron.downloadFailed":
@@ -300,6 +316,8 @@ const ja: Record<string, string> = {
   "electron.decompressFailed":
     "Path of Buildingコードを展開できませんでした。",
   "electron.invalidPastebinLink": "無効なPastebinリンクです。",
+  "electron.mobalyticsLink":
+    "Mobalyticsのリンクは直接読み込めません。ビルドページのPath of Buildingエクスポートボタンを使い、コードをここに貼り付けてください。",
   "electron.emptyImport":
     "Path of Buildingのリンク、コード、またはファイルを入力してください。",
   "electron.downloadFailed":
@@ -333,6 +351,8 @@ const th: Record<string, string> = {
   "electron.decompressFailed":
     "ไม่สามารถแตกไฟล์โค้ด Path of Building ได้",
   "electron.invalidPastebinLink": "ลิงก์ Pastebin ไม่ถูกต้อง",
+  "electron.mobalyticsLink":
+    "ไม่สามารถอ่านลิงก์ Mobalytics ได้โดยตรง ในหน้าบิลด์ให้กดปุ่มส่งออก Path of Building แล้ววางโค้ดที่นี่",
   "electron.emptyImport":
     "กรุณาใส่ลิงก์ โค้ด หรือไฟล์ Path of Building",
   "electron.downloadFailed":
