@@ -921,6 +921,12 @@ export function BuildTabContent({
     case "tree":
       if (pob && gameOf(build) === "poe2") {
         const poe2Allocated = new Set(activeTreeSpec?.nodeIds ?? []);
+        const poe2Sockets = new Map(
+          (activeTreeSpec?.sockets ?? []).map((socket) => [
+            socket.nodeId,
+            { name: socket.jewelName, baseType: socket.jewelBaseType, rarity: socket.jewelRarity },
+          ]),
+        );
 
         return (
           <div className="content-stack">
@@ -949,7 +955,9 @@ export function BuildTabContent({
               )}
               <Poe2TreeCanvas
                 allocatedNodes={poe2Allocated}
+                className={build.className}
                 ascendancy={build.ascendancy}
+                sockets={poe2Sockets}
                 height={condensed ? 350 : undefined}
               />
               <div className="tree-meta-row">

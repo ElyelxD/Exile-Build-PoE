@@ -8,10 +8,11 @@ import { t } from "@/i18n";
  * Kept apart from PassiveTreeCanvas, which is built around PoE1's tree export:
  * its sprite sheets, masteries, cluster jewels and evenly spaced orbits. The PoE2
  * tree has none of that (orbits have their own angle tables, links can curve on
- * any radius) and GGG publishes no web sprite sheets for it. Frames are drawn
- * here; the passive icons inside them come from a sprite atlas that ships with the
- * app (built by scripts/convert-poe2-tree.mjs), drawn once a node is large enough
- * on screen to show one.
+ * any radius) and GGG publishes no web sprite sheets for it. Everything drawn here
+ * ships with the app: the passive icons in one atlas
+ * (scripts/convert-poe2-tree.mjs), and the frames, jewels, class art and centre
+ * ring taken from PoB2's textures (scripts/extract-poe2-tree-art.py), at the
+ * sizes PoB2 uses. Zoomed out, nodes are dots.
  *
  * The data is loaded on demand, so PoE1 players never download it.
  */
@@ -22,6 +23,8 @@ type RawNode = [number, number, number, number, string, string, number, NodeExtr
 interface NodeExtra {
   asc?: string;
   ascStart?: boolean;
+  /** A socket granted by a jewel or an anoint: drawn only when the build has it. */
+  sin?: boolean;
   /** The icon's cell in the passive icon atlas. */
   i?: number;
 }
@@ -34,8 +37,8 @@ export interface Poe2TreeData {
   groups: Record<string, { x: number; y: number }>;
   classStarts: Record<string, number>;
   ascendancyStarts: Record<string, number>;
-  /** Where each ascendancy's nodes sit, and whether its illustration ships with the app. */
-  ascendancies?: Record<string, { cx: number; cy: number; radius: number; art: boolean }>;
+  /** Where each ascendancy's nodes sit, and the class it belongs to. */
+  ascendancies?: Record<string, { cx: number; cy: number; radius: number; class?: string }>;
   iconAtlas?: { cell: number; columns: number; count: number };
   nodes: RawNode[];
 }
@@ -48,6 +51,7 @@ interface TreeNode {
   name: string;
   stats: string;
   asc?: string;
+  ascStart?: boolean;
   icon?: number;
 }
 
@@ -61,56 +65,57 @@ interface Edge {
 /** Node types written by scripts/convert-poe2-tree.mjs. */
 const TYPE = { normal: 0, notable: 1, keystone: 2, jewel: 4, classStart: 5, ascendancy: 6, attribute: 7 } as const;
 
-const RADIUS: Record<number, number> = {
-  [TYPE.normal]: 22,
-  [TYPE.notable]: 34,
-  [TYPE.keystone]: 48,
-  [TYPE.jewel]: 34,
-  [TYPE.classStart]: 56,
-  [TYPE.ascendancy]: 24,
-  [TYPE.attribute]: 20,
-};
+/**
+ * Half sizes in tree units, as PoB2 draws them (PassiveTree:GetNodeTargetSize):
+ * the passive's icon, and the frame around it.
+ */
+interface NodeLook {
+  icon: number;
+  frame: number;
+  /** Frame sprite family in src/assets/poe2/tree-art/frames. */
+  sprite: string;
+}
+
+function lookOf(node: TreeNode): NodeLook {
+  if (node.asc) {
+    if (node.ascStart) return { icon: 0, frame: 50, sprite: "" };
+    return node.type === TYPE.notable
+      ? { icon: 54, frame: 100, sprite: "asc-large" }
+      : { icon: 37, frame: 80, sprite: "asc-small" };
+  }
+  switch (node.type) {
+    case TYPE.notable:
+      return { icon: 54, frame: 80, sprite: "notable" };
+    case TYPE.keystone:
+      return { icon: 82, frame: 120, sprite: "keystone" };
+    case TYPE.jewel:
+      return { icon: 0, frame: 76, sprite: "jewel" };
+    case TYPE.classStart:
+      return { icon: 0, frame: 110, sprite: "" };
+    default:
+      return { icon: 37, frame: 54, sprite: "normal" };
+  }
+}
 
 const COLOURS = {
-  background: "#070504",
-  edge: "rgba(104, 90, 70, 0.4)",
-  edgeAllocated: "#e8bb5c",
-  glow: "rgba(232, 187, 92, 0.55)",
-  node: "#16120d",
-  frame: "#5a4c3a",
-  frameNotable: "#8a7350",
-  frameKeystone: "#7f97ad",
-  frameAllocated: "#e8bb5c",
-  frameAllocatedInner: "#fff0c4",
-  jewel: "#6fb39a",
-  classStart: "#b89763",
+  background: "#0b0907",
+  edgeShadow: "rgba(0, 0, 0, 0.55)",
+  edge: "#4b4134",
+  edgeHighlight: "rgba(150, 132, 104, 0.35)",
+  edgeAllocated: "#c99a45",
+  edgeAllocatedCore: "#ffe7a8",
+  glow: "rgba(240, 190, 90, 0.6)",
+  dot: "#6d5f4b",
+  dotNotable: "#9c8661",
+  dotKeystone: "#8aa2b8",
+  dotJewel: "#7fb0c9",
+  dotAllocated: "#f0c15f",
+  dotAllocatedRim: "#fff0c4",
   hover: "#fff7df",
 };
 
-/** Below this on-screen radius a node is a dot: an icon would be a smudge. */
-const ICON_MIN_SCREEN_RADIUS = 6;
-
-/** The passive icon atlas, loaded once and shared by every tree on the page. */
-let atlasImage: HTMLImageElement | null = null;
-let atlasState: "idle" | "loading" | "ready" | "failed" = "idle";
-
-function iconAtlas(): HTMLImageElement | null {
-  if (atlasState === "ready") return atlasImage;
-  if (atlasState === "idle") {
-    atlasState = "loading";
-    const image = new Image();
-    image.onload = () => {
-      atlasImage = image;
-      atlasState = "ready";
-      requestRedraw();
-    };
-    image.onerror = () => {
-      atlasState = "failed";
-    };
-    image.src = passiveIconAtlasUrl;
-  }
-  return null;
-}
+/** Below this on-screen half size a node is a dot: frames and icons would be a smudge. */
+const DETAIL_MIN_SCREEN = 7;
 
 let cachedTree: Promise<Poe2TreeData> | null = null;
 
@@ -119,14 +124,25 @@ export function loadPoe2Tree(): Promise<Poe2TreeData> {
   return cachedTree;
 }
 
+/** What a filled jewel socket holds, so the socket can show that jewel. */
+export interface Poe2SocketJewel {
+  name?: string;
+  baseType?: string;
+  rarity?: string;
+}
+
 interface Props {
   allocatedNodes: Set<number>;
+  /** The build's class, whose art fills the middle of the tree before it ascends. */
+  className?: string;
   /** The build's ascendancy. Other ascendancies are left out of the drawing. */
   ascendancy?: string;
+  /** Jewels in the build's sockets, by node id. */
+  sockets?: Map<number, Poe2SocketJewel>;
   height?: number;
 }
 
-export function Poe2TreeCanvas({ allocatedNodes, ascendancy, height: fixedHeight }: Props) {
+export function Poe2TreeCanvas({ allocatedNodes, className, ascendancy, sockets, height: fixedHeight }: Props) {
   const [tree, setTree] = useState<Poe2TreeData | null>(null);
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -150,20 +166,29 @@ export function Poe2TreeCanvas({ allocatedNodes, ascendancy, height: fixedHeight
     );
   }
 
-  return <Poe2TreeView tree={tree} allocatedNodes={allocatedNodes} ascendancy={ascendancy} height={fixedHeight} />;
+  return (
+    <Poe2TreeView
+      tree={tree}
+      allocatedNodes={allocatedNodes}
+      className={className}
+      ascendancy={ascendancy}
+      sockets={sockets}
+      height={fixedHeight}
+    />
+  );
 }
 
-function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
+function buildGraph(tree: Poe2TreeData, allocated: Set<number>, ascendancy?: string) {
   const nodes = new Map<number, TreeNode>();
-  // The build's ascendancy moves into the empty middle of the tree, as PoB2 shows
-  // it; where the data puts it, on the outer ring, it is far from everything else.
+  // The build's ascendancy moves into the empty middle of the tree, over its art;
+  // where the data puts it, on the outer ring, it is far from everything else.
   const placement = ascendancy ? tree.ascendancies?.[ascendancy] : undefined;
 
   for (const raw of tree.nodes) {
     const asc = raw[7]?.asc;
     // Every class's ascendancies ring the tree; only the build's own is relevant.
     if (asc && asc !== ascendancy) continue;
-    const iconIndex = raw[7]?.i;
+    if (raw[7]?.sin && !allocated.has(raw[0])) continue;
     nodes.set(raw[0], {
       id: raw[0],
       x: asc && placement ? raw[1] - placement.cx : raw[1],
@@ -172,7 +197,8 @@ function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
       name: raw[4],
       stats: raw[5],
       asc,
-      icon: iconIndex,
+      ascStart: raw[7]?.ascStart,
+      icon: raw[7]?.i,
     });
   }
 
@@ -183,8 +209,7 @@ function buildGraph(tree: Poe2TreeData, ascendancy?: string) {
     for (const [targetId, orbit] of raw[8]) {
       const to = nodes.get(targetId);
       if (!to) continue;
-      // The ascendancy is drawn where the game puts it, far from the class start;
-      // the link between the two would cut across the whole tree.
+      // The link from the class start to the ascendancy would cut across the art.
       if (!!from.asc !== !!to.asc) continue;
       edges.push({ from, to, orbit });
     }
@@ -211,130 +236,9 @@ function frameBounds(nodes: TreeNode[], allocated: Set<number>) {
   return { minX: minX - pad, minY: minY - pad, maxX: maxX + pad, maxY: maxY + pad };
 }
 
-function drawNode(
-  context: CanvasRenderingContext2D,
-  atlas: Poe2TreeData["iconAtlas"],
-  node: TreeNode,
-  radius: number,
-  allocated: boolean,
-  hovered: boolean,
-  scale: number,
-  pixel: number,
-) {
-  const { x, y } = node;
-  const screenRadius = radius * scale;
+/* ── Art ─────────────────────────────────────────────────────────────────── */
 
-  // Zoomed out, a node is a dot: frames and icons would only be noise. The
-  // build's nodes keep a minimum size so its path still reads as a chain.
-  if (screenRadius < ICON_MIN_SCREEN_RADIUS) {
-    const minimum = (allocated ? 3.2 : node.type === TYPE.normal || node.type === TYPE.attribute ? 1.2 : 2) / scale;
-    context.beginPath();
-    context.arc(x, y, Math.max(radius * 0.8, minimum), 0, Math.PI * 2);
-    if (allocated) {
-      context.fillStyle = COLOURS.frameAllocated;
-    } else if (hovered) {
-      context.fillStyle = COLOURS.hover;
-    } else if (node.asc) {
-      // Over the ascendancy art the usual dim dot would vanish.
-      context.fillStyle = "rgba(226, 204, 160, 0.85)";
-    } else if (node.type === TYPE.keystone) {
-      context.fillStyle = COLOURS.frameKeystone;
-    } else if (node.type === TYPE.jewel) {
-      context.fillStyle = COLOURS.jewel;
-    } else if (node.type === TYPE.notable || node.type === TYPE.classStart) {
-      context.fillStyle = COLOURS.frameNotable;
-    } else {
-      context.fillStyle = COLOURS.frame;
-    }
-    context.fill();
-    if (allocated) {
-      context.lineWidth = 1.2 / scale;
-      context.strokeStyle = COLOURS.frameAllocatedInner;
-      context.stroke();
-    }
-    return;
-  }
-
-  if (node.type === TYPE.jewel) {
-    context.beginPath();
-    context.moveTo(x, y - radius);
-    context.lineTo(x + radius, y);
-    context.lineTo(x, y + radius);
-    context.lineTo(x - radius, y);
-    context.closePath();
-    context.fillStyle = allocated ? "#24453a" : COLOURS.node;
-    context.fill();
-    context.lineWidth = Math.max(5, 1.5 * pixel);
-    context.strokeStyle = allocated ? COLOURS.frameAllocated : COLOURS.jewel;
-    context.stroke();
-    return;
-  }
-
-  if (allocated) {
-    context.save();
-    context.shadowColor = COLOURS.glow;
-    context.shadowBlur = 14;
-  }
-
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.fillStyle = COLOURS.node;
-  context.fill();
-  if (allocated) context.restore();
-
-  // The passive's own icon, once the node is big enough on screen to show it.
-  if (node.icon !== undefined && atlas && screenRadius >= ICON_MIN_SCREEN_RADIUS) {
-    const image = iconAtlas();
-    if (image) {
-      const sourceX = (node.icon % atlas.columns) * atlas.cell;
-      const sourceY = Math.floor(node.icon / atlas.columns) * atlas.cell;
-      context.save();
-      context.beginPath();
-      context.arc(x, y, radius * 0.86, 0, Math.PI * 2);
-      context.clip();
-      context.globalAlpha = allocated ? 1 : 0.42;
-      context.drawImage(
-        image,
-        sourceX,
-        sourceY,
-        atlas.cell,
-        atlas.cell,
-        x - radius * 0.86,
-        y - radius * 0.86,
-        radius * 1.72,
-        radius * 1.72,
-      );
-      context.restore();
-    }
-  }
-
-  const heavy = node.type === TYPE.notable || node.type === TYPE.keystone || node.type === TYPE.classStart;
-  let frame: string = COLOURS.frame;
-  if (node.type === TYPE.notable) frame = COLOURS.frameNotable;
-  if (node.type === TYPE.keystone) frame = COLOURS.frameKeystone;
-  if (node.type === TYPE.classStart) frame = COLOURS.classStart;
-  if (allocated) frame = COLOURS.frameAllocated;
-  if (hovered) frame = COLOURS.hover;
-
-  context.beginPath();
-  context.arc(x, y, radius, 0, Math.PI * 2);
-  context.lineWidth = Math.max(heavy ? 7 : 4, (heavy ? 2.2 : 1.3) * pixel);
-  context.strokeStyle = frame;
-  context.stroke();
-
-  // Notables and keystones get the second, outer ring the game gives them.
-  if (heavy) {
-    context.beginPath();
-    context.arc(x, y, radius + Math.max(7, 2.5 * pixel), 0, Math.PI * 2);
-    context.lineWidth = Math.max(3, pixel);
-    context.strokeStyle = allocated ? COLOURS.frameAllocatedInner : frame;
-    context.globalAlpha = 0.55;
-    context.stroke();
-    context.globalAlpha = 1;
-  }
-}
-
-/** Redraws every mounted tree once the atlas arrives, coalesced into one frame. */
+/** Redraws every mounted tree once an image arrives, coalesced into one frame. */
 let redrawScheduled = false;
 const redrawListeners = new Set<() => void>();
 
@@ -347,79 +251,236 @@ function requestRedraw() {
   });
 }
 
-/** Ascendancy illustrations by file slug, bundled by Vite; each loads only when shown. */
-const ascendancyArtUrls = import.meta.glob<string>("@/assets/poe2/ascendancies/*.webp", {
+/**
+ * The tree's frames and class art, extracted from PoB2's textures by
+ * scripts/extract-poe2-tree-art.py and bundled by Vite. Each image loads the
+ * first time it is drawn and is shared by every tree on the page.
+ */
+const treeArtUrls = import.meta.glob<string>("@/assets/poe2/tree-art/**/*.webp", {
   eager: true,
   query: "?url",
   import: "default",
 });
-const ascendancyArtImages = new Map<string, HTMLImageElement | null>();
-
-function ascendancySlug(name: string) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const artBySlug = new Map<string, string>();
+for (const [path, url] of Object.entries(treeArtUrls)) {
+  const slug = path.split("/tree-art/")[1]?.replace(/\.webp$/, "");
+  if (slug) artBySlug.set(slug, url);
 }
+const images = new Map<string, HTMLImageElement | null>();
 
-function ascendancyArt(name: string | undefined): HTMLImageElement | null {
-  if (!name) return null;
-  const slug = ascendancySlug(name);
-  if (ascendancyArtImages.has(slug)) {
-    const image = ascendancyArtImages.get(slug)!;
-    return image?.complete && image.naturalWidth > 0 ? image : null;
-  }
-  const url = Object.entries(ascendancyArtUrls).find(([path]) => path.endsWith(`/${slug}.webp`))?.[1];
+function loadImage(key: string, url: string | undefined): HTMLImageElement | null {
+  const known = images.get(key);
+  if (known !== undefined) return known?.complete && known.naturalWidth > 0 ? known : null;
   if (!url) {
-    ascendancyArtImages.set(slug, null);
+    images.set(key, null);
     return null;
   }
   const image = new Image();
   image.onload = () => requestRedraw();
+  image.onerror = () => images.set(key, null);
   image.src = url;
-  ascendancyArtImages.set(slug, image);
+  images.set(key, image);
   return null;
 }
 
-/** The ascendancy's illustration in a gold-rimmed circle, under its nodes. */
-function drawAscendancyBackdrop(
-  context: CanvasRenderingContext2D,
-  info: { radius: number },
-  art: HTMLImageElement | null,
-  pixel: number,
-) {
-  const radius = info.radius + 150;
-  context.save();
-  context.beginPath();
-  context.arc(0, 0, radius, 0, Math.PI * 2);
-  context.fillStyle = "#0d0a07";
-  context.fill();
-  if (art) {
-    context.clip();
-    context.globalAlpha = 0.5;
-    context.drawImage(art, -radius, -radius, radius * 2, radius * 2);
-    context.globalAlpha = 1;
-    // Darken the edge so nodes near the rim stay readable.
-    const shade = context.createRadialGradient(0, 0, radius * 0.55, 0, 0, radius);
-    shade.addColorStop(0, "rgba(7, 5, 4, 0)");
-    shade.addColorStop(1, "rgba(7, 5, 4, 0.85)");
-    context.fillStyle = shade;
-    context.fillRect(-radius, -radius, radius * 2, radius * 2);
+/** "frames/notable-alloc", "classes/spirit-walker", "bg-tree"… */
+function art(slug: string): HTMLImageElement | null {
+  return loadImage(slug, artBySlug.get(slug));
+}
+
+function nameSlug(name: string) {
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function iconAtlas(): HTMLImageElement | null {
+  return loadImage("passive-icons", passiveIconAtlasUrl);
+}
+
+/** A faint stone grain under the tree, so the backdrop is not a flat black. */
+let grain: CanvasPattern | null | undefined;
+
+function grainPattern(context: CanvasRenderingContext2D): CanvasPattern | null {
+  if (grain !== undefined) return grain;
+  const tile = document.createElement("canvas");
+  tile.width = 192;
+  tile.height = 192;
+  const tileContext = tile.getContext("2d");
+  if (!tileContext) return (grain = null);
+  const pixels = tileContext.createImageData(192, 192);
+  let seed = 7;
+  for (let index = 0; index < pixels.data.length; index += 4) {
+    seed = (seed * 16807) % 2147483647;
+    const value = 18 + (seed % 22);
+    pixels.data[index] = value + 6;
+    pixels.data[index + 1] = value + 2;
+    pixels.data[index + 2] = value - 3;
+    pixels.data[index + 3] = 255;
   }
-  context.restore();
+  tileContext.putImageData(pixels, 0, 0);
+  grain = context.createPattern(tile, "repeat");
+  return grain;
+}
+
+/* ── Drawing ─────────────────────────────────────────────────────────────── */
+
+function drawSprite(context: CanvasRenderingContext2D, image: HTMLImageElement, x: number, y: number, half: number) {
+  context.drawImage(image, x - half, y - half, half * 2, half * 2);
+}
+
+/** Zoomed out, a node is a dot; the build's nodes keep a size so its path reads. */
+function drawDot(context: CanvasRenderingContext2D, node: TreeNode, look: NodeLook, allocated: boolean, hovered: boolean, scale: number) {
+  const minimum = (allocated ? 3.2 : node.type === TYPE.normal || node.type === TYPE.attribute ? 1.2 : 2) / scale;
   context.beginPath();
-  context.arc(0, 0, radius, 0, Math.PI * 2);
-  context.lineWidth = Math.max(10, 2.5 * pixel);
-  context.strokeStyle = "rgba(200, 160, 90, 0.75)";
-  context.stroke();
+  context.arc(node.x, node.y, Math.max(look.frame * 0.55, minimum), 0, Math.PI * 2);
+  if (allocated) context.fillStyle = COLOURS.dotAllocated;
+  else if (hovered) context.fillStyle = COLOURS.hover;
+  else if (node.asc) context.fillStyle = "rgba(226, 204, 160, 0.85)";
+  else if (node.type === TYPE.keystone) context.fillStyle = COLOURS.dotKeystone;
+  else if (node.type === TYPE.jewel) context.fillStyle = COLOURS.dotJewel;
+  else if (node.type === TYPE.notable || node.type === TYPE.classStart) context.fillStyle = COLOURS.dotNotable;
+  else context.fillStyle = COLOURS.dot;
+  context.fill();
+  if (allocated) {
+    context.lineWidth = 1.2 / scale;
+    context.strokeStyle = COLOURS.dotAllocatedRim;
+    context.stroke();
+  }
+}
+
+function jewelArt(jewel: Poe2SocketJewel | undefined): HTMLImageElement | null {
+  if (!jewel) return null;
+  // Uniques with their own art (Megalomaniac, From Nothing…), else the base gem.
+  if (jewel.rarity?.toUpperCase() === "UNIQUE" && jewel.name && artBySlug.has(`jewels/${nameSlug(jewel.name)}`)) {
+    return art(`jewels/${nameSlug(jewel.name)}`);
+  }
+  const base = jewel.baseType ?? jewel.name ?? "";
+  const match = [...artBySlug.keys()]
+    .filter((key) => key.startsWith("jewels/"))
+    .sort((a, b) => b.length - a.length)
+    .find((key) => nameSlug(base).includes(key.slice("jewels/".length)));
+  return match ? art(match) : null;
+}
+
+function drawNode(
+  context: CanvasRenderingContext2D,
+  atlas: Poe2TreeData["iconAtlas"],
+  node: TreeNode,
+  look: NodeLook,
+  allocated: boolean,
+  hovered: boolean,
+  ownStart: boolean,
+  jewel: Poe2SocketJewel | undefined,
+  scale: number,
+) {
+  const { x, y } = node;
+  if (look.frame * scale < DETAIL_MIN_SCREEN) {
+    drawDot(context, node, look, allocated, hovered, scale);
+    return;
+  }
+
+  if (node.type === TYPE.classStart) {
+    const start = art("start-node");
+    if (start) {
+      context.globalAlpha = ownStart ? 1 : 0.55;
+      drawSprite(context, start, x, y, look.frame);
+      context.globalAlpha = 1;
+    }
+    return;
+  }
+
+  if (node.ascStart) {
+    const middle = art("asc-middle");
+    if (middle) drawSprite(context, middle, x, y, look.frame);
+    return;
+  }
+
+  const state = allocated ? "alloc" : hovered ? "path" : "unalloc";
+
+  if (node.type === TYPE.jewel) {
+    const frame = art(`frames/jewel-${state}`);
+    if (frame) drawSprite(context, frame, x, y, look.frame);
+    const gem = allocated ? jewelArt(jewel) : null;
+    if (gem) drawSprite(context, gem, x, y, look.frame);
+    return;
+  }
+
+  // The build's nodes glow a little, as they do in game.
+  if (allocated) {
+    const glow = context.createRadialGradient(x, y, look.icon * 0.6, x, y, look.frame * 1.35);
+    glow.addColorStop(0, "rgba(255, 205, 110, 0.35)");
+    glow.addColorStop(1, "rgba(255, 205, 110, 0)");
+    context.fillStyle = glow;
+    context.fillRect(x - look.frame * 1.35, y - look.frame * 1.35, look.frame * 2.7, look.frame * 2.7);
+  }
+
+  // The passive's icon, dimmed until it is taken (PoB2 halves its brightness).
+  const image = iconAtlas();
+  if (node.icon !== undefined && atlas && image) {
+    const sourceX = (node.icon % atlas.columns) * atlas.cell;
+    const sourceY = Math.floor(node.icon / atlas.columns) * atlas.cell;
+    context.save();
+    context.beginPath();
+    context.arc(x, y, look.icon, 0, Math.PI * 2);
+    context.clip();
+    context.fillStyle = "#0a0806";
+    context.fill();
+    context.globalAlpha = allocated || hovered ? 1 : 0.5;
+    context.drawImage(image, sourceX, sourceY, atlas.cell, atlas.cell, x - look.icon, y - look.icon, look.icon * 2, look.icon * 2);
+    context.restore();
+  }
+
+  const frame = art(`frames/${look.sprite}-${state}`);
+  if (frame) drawSprite(context, frame, x, y, look.frame);
+}
+
+/**
+ * The middle of the tree, as PoB2 draws it: the class's round art (its
+ * ascendancy's, once ascended), the ornate ring around it, and the ring's gold
+ * mark turned towards the class's start node.
+ */
+function drawCentre(
+  context: CanvasRenderingContext2D,
+  portrait: HTMLImageElement | null,
+  startAngle: number | undefined,
+) {
+  if (portrait) {
+    context.save();
+    context.beginPath();
+    context.arc(0, 0, 1500, 0, Math.PI * 2);
+    context.clip();
+    context.drawImage(portrait, -1500, -1500, 3000, 3000);
+    // Ascendancy nodes sit over the art: keep it under them, quieter at the rim.
+    const shade = context.createRadialGradient(0, 0, 500, 0, 0, 1500);
+    shade.addColorStop(0, "rgba(8, 6, 4, 0.18)");
+    shade.addColorStop(1, "rgba(8, 6, 4, 0.7)");
+    context.fillStyle = shade;
+    context.fillRect(-1500, -1500, 3000, 3000);
+    context.restore();
+  }
+  const active = art("bg-tree-active");
+  if (active && startAngle !== undefined) {
+    context.save();
+    context.rotate(Math.PI / 2 + startAngle);
+    context.drawImage(active, -2000, -2000, 4000, 4000);
+    context.restore();
+  }
+  const ring = art("bg-tree");
+  if (ring) context.drawImage(ring, -2000, -2000, 4000, 4000);
 }
 
 function Poe2TreeView({
   tree,
-  allocatedNodes,
+  allocatedNodes: allocatedInput,
+  className,
   ascendancy,
+  sockets: socketsInput,
   height: fixedHeight,
 }: {
   tree: Poe2TreeData;
   allocatedNodes: Set<number>;
+  className?: string;
   ascendancy?: string;
+  sockets?: Map<number, Poe2SocketJewel>;
   height?: number;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -429,8 +490,18 @@ function Poe2TreeView({
   /** Screen position = (world - centre) * scale + screen centre + offset. */
   const view = useRef({ centreX: 0, centreY: 0, scale: 0.05, offsetX: 0, offsetY: 0, dragging: false, lastX: 0, lastY: 0 });
 
-  const graph = useMemo(() => buildGraph(tree, ascendancy), [tree, ascendancy]);
+  // Callers rebuild the set and map on every render; keyed by content, the view
+  // keeps its pan and zoom until the build's tree really changes.
+  const allocatedKey = [...allocatedInput].sort((a, b) => a - b).join(",");
+  const allocatedNodes = useMemo(() => allocatedInput, [allocatedKey]);
+  const graph = useMemo(() => buildGraph(tree, allocatedNodes, ascendancy), [tree, allocatedNodes, ascendancy]);
+  const socketsKey = socketsInput ? JSON.stringify([...socketsInput]) : "";
+  const sockets = useMemo(() => socketsInput, [socketsKey]);
   const ascendancyInfo = ascendancy ? tree.ascendancies?.[ascendancy] : undefined;
+  // Before ascending, or with an unknown ascendancy, the class's own art shows.
+  const ownClass = (className && tree.classStarts[className] !== undefined ? className : undefined) ?? ascendancyInfo?.class;
+  const portraitSlug = ascendancyInfo && ascendancy ? nameSlug(ascendancy) : ownClass ? nameSlug(ownClass) : undefined;
+  const ownStartId = ownClass ? tree.classStarts[ownClass] : undefined;
   const hoveredRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -467,12 +538,19 @@ function Poe2TreeView({
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
     context.fillStyle = COLOURS.background;
     context.fillRect(0, 0, size.width, size.height);
+    const pattern = grainPattern(context);
+    if (pattern) {
+      context.globalAlpha = 0.5;
+      context.fillStyle = pattern;
+      context.fillRect(0, 0, size.width, size.height);
+      context.globalAlpha = 1;
+    }
     const vignette = context.createRadialGradient(
-      size.width / 2, size.height / 2, Math.min(size.width, size.height) * 0.1,
+      size.width / 2, size.height / 2, Math.min(size.width, size.height) * 0.15,
       size.width / 2, size.height / 2, Math.max(size.width, size.height) * 0.75,
     );
-    vignette.addColorStop(0, "rgba(60, 44, 24, 0.35)");
-    vignette.addColorStop(1, "rgba(0, 0, 0, 0)");
+    vignette.addColorStop(0, "rgba(70, 52, 30, 0.22)");
+    vignette.addColorStop(1, "rgba(0, 0, 0, 0.55)");
     context.fillStyle = vignette;
     context.fillRect(0, 0, size.width, size.height);
 
@@ -485,53 +563,63 @@ function Poe2TreeView({
     const pixel = 1 / state.scale;
     context.lineCap = "round";
 
-    const strokeEdge = (edge: Edge) => {
+    const traceEdge = (edge: Edge) => {
       const { from, to, orbit } = edge;
       const radius = tree.orbitRadii[Math.abs(orbit)] ?? 0;
       const half = Math.hypot(to.x - from.x, to.y - from.y) / 2;
-      context.beginPath();
+      context.moveTo(from.x, from.y);
       if (orbit === 0 || radius <= half) {
-        context.moveTo(from.x, from.y);
         context.lineTo(to.x, to.y);
-      } else {
-        // An arc of the orbit's radius through both nodes; the sign picks the side.
-        const midX = (from.x + to.x) / 2;
-        const midY = (from.y + to.y) / 2;
-        const rise = Math.sqrt(radius * radius - half * half);
-        const normalX = -(to.y - from.y) / (2 * half);
-        const normalY = (to.x - from.x) / (2 * half);
-        const side = orbit > 0 ? 1 : -1;
-        const centreX = midX + normalX * rise * side;
-        const centreY = midY + normalY * rise * side;
-        const start = Math.atan2(from.y - centreY, from.x - centreX);
-        let end = Math.atan2(to.y - centreY, to.x - centreX);
-        let sweep = end - start;
-        while (sweep > Math.PI) sweep -= 2 * Math.PI;
-        while (sweep < -Math.PI) sweep += 2 * Math.PI;
-        end = start + sweep;
-        context.arc(centreX, centreY, radius, start, end, sweep < 0);
+        return;
       }
+      // An arc of the orbit's radius through both nodes; the sign picks the side.
+      const midX = (from.x + to.x) / 2;
+      const midY = (from.y + to.y) / 2;
+      const rise = Math.sqrt(radius * radius - half * half);
+      const normalX = -(to.y - from.y) / (2 * half);
+      const normalY = (to.x - from.x) / (2 * half);
+      const side = orbit > 0 ? 1 : -1;
+      const centreX = midX + normalX * rise * side;
+      const centreY = midY + normalY * rise * side;
+      const start = Math.atan2(from.y - centreY, from.x - centreX);
+      let sweep = Math.atan2(to.y - centreY, to.x - centreX) - start;
+      while (sweep > Math.PI) sweep -= 2 * Math.PI;
+      while (sweep < -Math.PI) sweep += 2 * Math.PI;
+      context.arc(centreX, centreY, radius, start, start + sweep, sweep < 0);
+    };
+    /** One path per style: thousands of links stroke in a few calls. */
+    const strokeEdges = (edges: Edge[], width: number, colour: string) => {
+      context.beginPath();
+      for (const edge of edges) traceEdge(edge);
+      context.lineWidth = width;
+      context.strokeStyle = colour;
       context.stroke();
     };
 
-    if (ascendancyInfo) drawAscendancyBackdrop(context, ascendancyInfo, ascendancyArt(ascendancy), pixel);
+    const ownStart = ownStartId !== undefined ? graph.nodes.find((node) => node.id === ownStartId) : undefined;
+    drawCentre(
+      context,
+      portraitSlug ? art(`classes/${portraitSlug}`) : null,
+      ownStart ? Math.atan2(ownStart.y, ownStart.x) : undefined,
+    );
 
-    // Allocated links glow; everything else stays quiet so the build's path reads first.
-    context.strokeStyle = COLOURS.edge;
-    context.lineWidth = Math.max(5, 1.2 * pixel);
+    const taken: Edge[] = [];
+    const open: Edge[] = [];
     for (const edge of graph.edges) {
-      if (!(allocatedNodes.has(edge.from.id) && allocatedNodes.has(edge.to.id))) strokeEdge(edge);
+      (allocatedNodes.has(edge.from.id) && allocatedNodes.has(edge.to.id) ? taken : open).push(edge);
     }
+    // Links as the game draws them: a dark bed, the stone line, a faint top light.
+    strokeEdges(open, Math.max(20, 2.2 * pixel), COLOURS.edgeShadow);
+    strokeEdges(open, Math.max(11, 1.2 * pixel), COLOURS.edge);
+    if (state.scale > 0.06) strokeEdges(open, 3, COLOURS.edgeHighlight);
 
     context.save();
-    context.strokeStyle = COLOURS.edgeAllocated;
     context.shadowColor = COLOURS.glow;
-    context.shadowBlur = 10;
-    context.lineWidth = Math.max(10, 3 * pixel);
-    for (const edge of graph.edges) {
-      if (allocatedNodes.has(edge.from.id) && allocatedNodes.has(edge.to.id)) strokeEdge(edge);
-    }
+    context.shadowBlur = 12;
+    strokeEdges(taken, Math.max(22, 3.4 * pixel), "rgba(40, 26, 8, 0.85)");
     context.restore();
+    strokeEdges(taken, Math.max(14, 2.4 * pixel), COLOURS.edgeAllocated);
+    strokeEdges(taken, Math.max(4, 0.8 * pixel), COLOURS.edgeAllocatedCore);
 
     const viewLeft = state.centreX - (size.width / 2 + state.offsetX) / state.scale;
     const viewTop = state.centreY - (size.height / 2 + state.offsetY) / state.scale;
@@ -540,28 +628,46 @@ function Poe2TreeView({
     const hovered = hoveredRef.current;
 
     for (const node of graph.nodes) {
-      const radius = RADIUS[node.type] ?? 22;
-      if (node.x + radius < viewLeft || node.x - radius > viewRight) continue;
-      if (node.y + radius < viewTop || node.y - radius > viewBottom) continue;
-      drawNode(context, tree.iconAtlas, node, radius, allocatedNodes.has(node.id), node.id === hovered, state.scale, pixel);
+      const look = lookOf(node);
+      const reach = look.frame * 1.4;
+      if (node.x + reach < viewLeft || node.x - reach > viewRight) continue;
+      if (node.y + reach < viewTop || node.y - reach > viewBottom) continue;
+      drawNode(
+        context,
+        tree.iconAtlas,
+        node,
+        look,
+        allocatedNodes.has(node.id),
+        node.id === hovered,
+        node.id === ownStartId,
+        sockets?.get(node.id),
+        state.scale,
+      );
     }
 
-    // Class names on the start nodes, so the tree can be read without hovering.
-    if (state.scale > 0.1) {
-      context.fillStyle = "rgba(233, 214, 178, 0.85)";
-      context.font = `${Math.round(13 * pixel)}px Georgia, serif`;
+    // Class names over the start nodes, so the tree can be read without hovering.
+    if (state.scale > 0.04) {
       context.textAlign = "center";
-      for (const [className, nodeId] of Object.entries(tree.classStarts)) {
+      context.font = `${Math.round(Math.max(60, 13 * pixel))}px Georgia, serif`;
+      const seen = new Set<number>();
+      for (const nodeId of Object.values(tree.classStarts)) {
+        if (seen.has(nodeId)) continue;
+        seen.add(nodeId);
         const node = graph.nodes.find((entry) => entry.id === nodeId);
         if (!node) continue;
-        const sharing = Object.entries(tree.classStarts).filter(([, id]) => id === nodeId).map(([name]) => name);
-        if (sharing[0] !== className) continue;
-        context.fillText(sharing.join(" · "), node.x, node.y - (RADIUS[TYPE.classStart] + 18 * pixel));
+        const names = Object.entries(tree.classStarts).filter(([, id]) => id === nodeId).map(([name]) => name);
+        const label = names.join(" · ");
+        const labelY = node.y - (lookOf(node).frame + Math.max(30, 10 * pixel));
+        context.lineWidth = Math.max(14, 3 * pixel);
+        context.strokeStyle = "rgba(0, 0, 0, 0.8)";
+        context.strokeText(label, node.x, labelY);
+        context.fillStyle = nodeId === ownStartId ? "#f3d48e" : "rgba(233, 214, 178, 0.75)";
+        context.fillText(label, node.x, labelY);
       }
     }
 
     context.restore();
-  }, [graph, allocatedNodes, size.width, size.height, tree.orbitRadii, tree.classStarts, tree.iconAtlas, ascendancy, ascendancyInfo]);
+  }, [graph, allocatedNodes, size.width, size.height, tree.orbitRadii, tree.classStarts, tree.iconAtlas, portraitSlug, ownStartId, sockets]);
 
   useEffect(() => {
     fit();
@@ -605,7 +711,7 @@ function Poe2TreeView({
     const state = view.current;
     const worldX = (screenX - size.width / 2 - state.offsetX) / state.scale + state.centreX;
     const worldY = (screenY - size.height / 2 - state.offsetY) / state.scale + state.centreY;
-    const reach = Math.max(40, 10 / state.scale);
+    const reach = Math.max(60, 10 / state.scale);
     let best: TreeNode | null = null;
     let bestDistance = reach * reach;
     for (const node of graph.nodes) {
@@ -667,6 +773,17 @@ function Poe2TreeView({
         onPointerCancel={() => (view.current.dragging = false)}
         onPointerLeave={() => setTooltip(null)}
       />
+      {(ownClass || ascendancy) && (
+        <div className="tree-class-badge">
+          {portraitSlug && artBySlug.has(`classes/${portraitSlug}`) && (
+            <img src={artBySlug.get(`classes/${portraitSlug}`)} alt="" />
+          )}
+          <div>
+            <strong>{ascendancyInfo ? ascendancy : ownClass}</strong>
+            {ascendancyInfo && ownClass && <span>{ownClass}</span>}
+          </div>
+        </div>
+      )}
       <div className="tree-canvas-controls">
         <button type="button" className="tree-ctrl-btn" onClick={() => zoomBy(1.3)}>+</button>
         <button type="button" className="tree-ctrl-btn" onClick={() => zoomBy(1 / 1.3)}>−</button>

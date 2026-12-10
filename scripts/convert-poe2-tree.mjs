@@ -16,14 +16,12 @@
  *
  * Needs: ffmpeg on PATH (with libwebp), for the atlas.
  *
- * Ascendancies: the game shows the ascendancy tree on its own screen, over the
- * ascendancy's illustration. The app draws it in the empty middle of the tree
- * instead, so each one gets its centre and radius here, and its illustration is
- * found through its poe2db page (the art's file name often follows the class's
- * development name: Spirit Walker's is "Wildspeaker") and shipped with the app.
+ * Ascendancies: the app draws the build's ascendancy in the empty middle of the
+ * tree, over its round art, so each one gets its centre, radius and class here.
+ * The frames and the class and ascendancy art come from PoB2's textures, through
+ * scripts/extract-poe2-tree-art.py.
  *
- * Writes: src/data/poe2/tree.json, src/assets/poe2/passive-icons.webp,
- *         src/assets/poe2/ascendancies/<name>.webp
+ * Writes: src/data/poe2/tree.json, src/assets/poe2/passive-icons.webp
  *
  * Tree data and art (c) Grinding Gear Games.
  */
@@ -41,8 +39,6 @@ const POB2_TREE_URL = (version) =>
 
 const ATLAS_PATH = resolve(__dirname, "../src/assets/poe2/passive-icons.webp");
 const ART_CDN = "https://cdn.poe2db.tw/image";
-const ASCENDANCY_ART_DIR = resolve(__dirname, "../src/assets/poe2/ascendancies");
-const ASCENDANCY_ART_SIZE = 768;
 /** Atlas cell size and width, in icons. Read by Poe2TreeCanvas from tree.json. */
 const ATLAS_CELL = 64;
 const ATLAS_COLUMNS = 24;
@@ -103,42 +99,6 @@ async function buildIconAtlas(iconPaths) {
     "-frames:v", "1", "-c:v", "libwebp", "-lossless", "0", "-quality", "88", "-pix_fmt", "yuva420p", ATLAS_PATH,
   ]);
   return { missing, rows };
-}
-
-/** "Spirit Walker" → "spirit-walker": the art's file name in the app. */
-export function ascendancySlug(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-}
-
-/** Finds each ascendancy's illustration on its poe2db page and stores it resized. */
-async function fetchAscendancyArt(names) {
-  mkdirSync(ASCENDANCY_ART_DIR, { recursive: true });
-  const found = [];
-  for (const name of names) {
-    const page = await fetch(`https://poe2db.tw/us/${encodeURIComponent(name.replace(/ /g, "_"))}`);
-    const html = page.ok ? await page.text() : "";
-    const art = html.match(/Art\/2DArt\/BaseClassIllustrations\/([A-Za-z0-9_]+)\.webp/)?.[1];
-    if (!art) {
-      console.warn(`  no illustration found for ${name}`);
-      continue;
-    }
-    const response = await fetch(`${ART_CDN}/Art/2DArt/BaseClassIllustrations/${art}.webp`);
-    if (!response.ok) {
-      console.warn(`  ${name}: ${art} → ${response.status}`);
-      continue;
-    }
-    const source = join(tmpdir(), `exile-build-poe-asc-${art}.webp`);
-    writeFileSync(source, Buffer.from(await response.arrayBuffer()));
-    execFileSync("ffmpeg", [
-      "-v", "error", "-y", "-i", source,
-      "-vf", `scale=${ASCENDANCY_ART_SIZE}:${ASCENDANCY_ART_SIZE}:force_original_aspect_ratio=increase,` +
-        `crop=${ASCENDANCY_ART_SIZE}:${ASCENDANCY_ART_SIZE}`,
-      "-c:v", "libwebp", "-quality", "80", join(ASCENDANCY_ART_DIR, `${ascendancySlug(name)}.webp`),
-    ]);
-    found.push(name);
-    await new Promise((done) => setTimeout(done, 300));
-  }
-  return found;
 }
 
 function argValue(name, fallback) {
@@ -218,6 +178,8 @@ async function main() {
       withIcon++;
     }
     if (node.ascendancyName) extra.asc = cleanText(node.ascendancyName);
+    // Sockets that only exist once a jewel (Voices) or an anoint grants them.
+    if (node.sinister) extra.sin = true;
     if (node.isAscendancyStart) {
       extra.ascStart = true;
       ascendancyStarts[cleanText(node.ascendancyName)] = id;
@@ -259,9 +221,9 @@ async function main() {
     const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
     const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
     const radius = Math.max(...own.map((node) => Math.hypot(node[1] - cx, node[2] - cy)));
-    ascendancies[name] = { cx: round(cx), cy: round(cy), radius: round(radius), art: false };
+    const owner = source.classes.find((entry) => entry.ascendancies?.some((asc) => asc.name === name || asc.id === name));
+    ascendancies[name] = { cx: round(cx), cy: round(cy), radius: round(radius), class: cleanText(owner?.name) };
   }
-  for (const name of await fetchAscendancyArt(Object.keys(ascendancies))) ascendancies[name].art = true;
 
   const output = {
     game: "poe2",
@@ -286,8 +248,7 @@ async function main() {
 
   console.log(`PoE2 tree ${version}: ${nodes.length} nodes (${skipped} decorative skipped), ${Object.keys(groups).length} groups`);
   console.log(`Class starts: ${Object.keys(classStarts).join(", ")}`);
-  const withArt = Object.values(ascendancies).filter((entry) => entry.art).length;
-  console.log(`Ascendancies: ${Object.keys(ascendancyStarts).length}, ${withArt} with art`);
+  console.log(`Ascendancies: ${Object.keys(ascendancyStarts).length}`);
   console.log(`Icons: ${withIcon}/${nodes.length} nodes, ${iconPaths.length} distinct images, ${atlas.missing} not found`);
   console.log(`Atlas: ${ATLAS_COLUMNS}x${atlas.rows} cells of ${ATLAS_CELL}px → ${ATLAS_PATH}`);
   console.log(`Written ${(json.length / 1024).toFixed(0)} KB to ${OUT_PATH}`);

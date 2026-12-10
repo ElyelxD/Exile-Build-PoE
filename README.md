@@ -111,4 +111,11 @@ Path of Exile is a trademark of Grinding Gear Games.
 
 Game images and item icons are © Grinding Gear Games and used in compliance with the [Path of Exile Fan Creation Policy](https://www.pathofexile.com/legal/fan-content-policy).
 
-Path of Exile 2 art: the passive tree and gem data come from [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), passive icons from [poe2db](https://poe2db.tw), and gem and item icons from [RePoE](https://github.com/repoe-fork/repoe-fork). Thanks to all three projects.
+Path of Exile 2 art: the passive tree, its frames, jewels and class art, and the gem data come from [Path of Building for PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2), passive icons from [poe2db](https://poe2db.tw), and gem and item icons from [RePoE](https://github.com/repoe-fork/repoe-fork). Thanks to all three projects.
+
+Refreshing the PoE2 tree for a new patch: `npm run data:poe2:tree -- --version 0_X` (needs ffmpeg), then the tree art from PoB2's textures, in a throwaway venv:
+
+```bash
+python3 -m venv .venv-art && .venv-art/bin/pip install zstandard texture2ddecoder pillow
+.venv-art/bin/python -I scripts/extract-poe2-tree-art.py --version 0_X && rm -rf .venv-art
+```

@@ -3156,3 +3156,39 @@ textarea {
   font-size: 0.72rem;
   letter-spacing: 0.04em;
 }
+
+/* PoE2 tree: the build's class or ascendancy, over the canvas's top-right corner. */
+.tree-class-badge {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 14px 6px 6px;
+  border: 1px solid rgba(201, 154, 69, 0.45);
+  border-radius: 999px;
+  background: rgba(12, 9, 6, 0.82);
+  pointer-events: none;
+}
+
+.tree-class-badge img {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 2px solid rgba(201, 154, 69, 0.8);
+  object-fit: cover;
+}
+
+.tree-class-badge strong {
+  display: block;
+  font-family: Georgia, serif;
+  color: #f3d48e;
+  font-size: 0.95rem;
+}
+
+.tree-class-badge span {
+  display: block;
+  color: rgba(233, 214, 178, 0.7);
+  font-size: 0.75rem;
+}
